@@ -1,0 +1,1598 @@
+{
+  "schemaVersion": "sdk-delivery-manifest-v1",
+  "version": "2.1.0",
+  "targetRelease": "2.1.0",
+  "mode": "local",
+  "provenance": "local-pack",
+  "scope": "runtime",
+  "certification": "not-yet-verified",
+  "inventorySha256": "d673b6403183c6df43cd99515ae9e32f9059702109d36be57e60345f2d2965ea",
+  "archives": [
+    {
+      "file": "sleinity-template-core-2.1.0.tgz",
+      "name": "@sleinity/template-core",
+      "version": "2.1.0",
+      "bytes": 500815,
+      "sha256": "6af83eba7aaa9fece367b947c33077a1f2df6278e46021658dd597b12e907457"
+    },
+    {
+      "file": "sleinity-template-browser-2.1.0.tgz",
+      "name": "@sleinity/template-browser",
+      "version": "2.1.0",
+      "bytes": 283490,
+      "sha256": "3c4294b0fc5dc4a465ba054e12a00b70a8f860c202d3ee5a8ba23b13d57554dc"
+    },
+    {
+      "file": "sleinity-template-react-2.1.0.tgz",
+      "name": "@sleinity/template-react",
+      "version": "2.1.0",
+      "bytes": 223867,
+      "sha256": "caa33bc1267e1f09d5ea33a24f995014e64602987235824a0998c5ad469dfa69"
+    }
+  ],
+  "files": [
+    {
+      "file": "SDK-HOST-STARTER.zip",
+      "classification": "starter",
+      "bytes": 20477,
+      "sha256": "64ccd00f9042774f9e41644e3388d68b10b932b1d5fef543656ca31a60bc1a3d",
+      "sources": [
+        {
+          "source": "examples/template-editor-integration/index.html",
+          "file": "index.html",
+          "sha256": "223b784c5b57478547913036381d21e0b2b4123ecf4498f02b259121572bcc63"
+        },
+        {
+          "source": "examples/template-editor-integration/tsconfig.json",
+          "file": "tsconfig.json",
+          "sha256": "770b4140bbb581e2dfd9ea9946ffc9c75a1d86ba7d2db5f77c83e37cbdf9d808"
+        },
+        {
+          "source": "examples/template-editor-integration/tsconfig.app.json",
+          "file": "tsconfig.app.json",
+          "sha256": "60994336f02be4eb77eb366f24bd97a7872fcc6eb345f168135db6ceb184fb84"
+        },
+        {
+          "source": "examples/template-editor-integration/tsconfig.node.json",
+          "file": "tsconfig.node.json",
+          "sha256": "e344dd58972e2d25c45a8e9933c8dbc07d4d7d058375c18a40cc91719902edad"
+        },
+        {
+          "source": "examples/template-editor-integration/vite.config.ts",
+          "file": "vite.config.ts",
+          "sha256": "eca485c281977125366d4800553256e419f364984e615f75a2d2bae54f7857fd"
+        },
+        {
+          "source": "examples/template-editor-integration/src/CompleteHost.tsx",
+          "file": "src/CompleteHost.tsx",
+          "sha256": "6dc723517c13a8f1c0de75008c70d6650ff4b583e8be22b976628f3cf87d2b44"
+        },
+        {
+          "source": "examples/template-editor-integration/src/FieldRulesV2Host.tsx",
+          "file": "src/FieldRulesV2Host.tsx",
+          "sha256": "305823d120457af832b2b7ed139cbdc21fe3c86fbd229309ae4d3c0ed1024f51"
+        },
+        {
+          "source": "examples/template-editor-integration/src/fieldHostLifecycle.ts",
+          "file": "src/fieldHostLifecycle.ts",
+          "sha256": "444f4ef18bdbb55bbb186a82dc5d4e445836540cc660f4df2b9e7094a52a0681"
+        },
+        {
+          "source": "examples/template-editor-integration/src/main.tsx",
+          "file": "src/main.tsx",
+          "sha256": "efbdb7f6381c7bbb7620f6431825c2d74ca0cd05006b1cc5f1621fa3a49997f2"
+        },
+        {
+          "source": "examples/template-editor-integration/src/starterPersistence.ts",
+          "file": "src/starterPersistence.ts",
+          "sha256": "83e6c95d83ca68204e59d85daf7deac58898b2435919b0b1db6fe25fa04e7ae9"
+        },
+        {
+          "source": "examples/template-editor-integration/src/styles.css",
+          "file": "src/styles.css",
+          "sha256": "948bf7858aeb67b893c0a35c5b797d9b22b99b07bcbd94c711bb6567d04964ec"
+        }
+      ]
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "source": "docs/sdk/V2_INTEGRATION.md",
+      "classification": "current",
+      "sourceSha256": "45718ea08f113546b44616e65db76b7e8933a493c4b75fb7eaac852f58fd281f",
+      "bytes": 20730,
+      "sha256": "99aba9ca03488f1e6831308ee5b65a372300ca4b62621b5e9a7c26226565eec7"
+    },
+    {
+      "file": "SDK-HOST-LIFECYCLE.md",
+      "source": "docs/sdk/HOST_LIFECYCLE.md",
+      "classification": "current",
+      "sourceSha256": "14b9940e42cba312c8b60b317fdcf0bafda66042a9927aa9c4d99ddf9801b2f6",
+      "bytes": 4443,
+      "sha256": "518321935e76273d67fb2dd85b3186bcbecd92eea0cd4763b3317906793343e4"
+    },
+    {
+      "file": "SDK-2.0-RELEASE-NOTES.md",
+      "source": "docs/sdk/SDK_2_0_RELEASE_NOTES.md",
+      "classification": "historical",
+      "sourceSha256": "0d67027225fbfc1c7e06764643669df61d355c3d76dbc41da4f37b627a2ee108",
+      "bytes": 2301,
+      "sha256": "11cb45492ec35a5fa56e7609ce83d4ad917d791931bb9a95bb9112cc1654233f"
+    },
+    {
+      "file": "SDK-2.0.1-RELEASE-NOTES.md",
+      "source": "docs/sdk/SDK_2_0_1_RELEASE_NOTES.md",
+      "classification": "historical",
+      "sourceSha256": "7ad929869c46a54006363de0707047e3000b19f0a7232816ebefc7bd56154e26",
+      "bytes": 1036,
+      "sha256": "88ac2357d5f1887c3a807015804ea5824abfcd805a94dd9897de3a1d97e0c8e5"
+    },
+    {
+      "file": "SDK-2.1.0-RELEASE-NOTES.md",
+      "source": "docs/sdk/SDK_2_1_0_RELEASE_NOTES.md",
+      "classification": "current",
+      "sourceSha256": "61630cc988b82d8a51dc0a0d52394cb2075b7ed9b257bcfe72ce0d37cdaaa271",
+      "bytes": 1300,
+      "sha256": "f79662baedff8bba83090917f2712cfe1bf4a3295c6985508f309ae7c768a9c6"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "source": "docs/sdk/SDK_2_0_MIGRATION.md",
+      "classification": "current",
+      "sourceSha256": "9afbc00aaf64f1cb60ded55d7a0682c2826de0a8a3ba2c0521dff61db9061684",
+      "bytes": 2787,
+      "sha256": "8df15f4cfe155c1097a8624162b0034662a90bc6c857a4d07c9f9ddc58250a07"
+    },
+    {
+      "file": "SDK-OPERATION-OUTCOMES.md",
+      "source": "docs/sdk/OPERATION_OUTCOMES.md",
+      "classification": "current",
+      "sourceSha256": "6d41bfda9803ed9610ef6aed09e4ee44a43c32c8f9ea8ba96c6d1902a708b4b0",
+      "bytes": 3810,
+      "sha256": "2e2abe0f1d872f0c5a06a3fb0e120b19911a06cfb02651c31e1919efdc6b5e22"
+    },
+    {
+      "file": "SDK-1.0-RELEASE-NOTES.md",
+      "source": "docs/sdk/SDK_1_0_RELEASE_NOTES.md",
+      "classification": "historical",
+      "sourceSha256": "e857798396b6c7f90249e55558dc3eeefc8c444188ba3cf0be693e2bdf7e5da6",
+      "bytes": 2201,
+      "sha256": "dc7f69e4382d3151a896203d7cbc0b138287c305beecd6cc74e90b63727cfff5"
+    },
+    {
+      "file": "SDK-1.0-MIGRATION.md",
+      "source": "docs/sdk/SDK_1_0_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "70c510e3add51df5241b7b86e2cc0841bd9b793f50246411634615f4335537f9",
+      "bytes": 2685,
+      "sha256": "6e718e9d7684fc04e3ca73004574b04e4c2ced491e1509eff40a7d94e60f5c26"
+    },
+    {
+      "file": "SDK-INSTALLATION.md",
+      "source": "docs/sdk/INSTALLATION.md",
+      "classification": "current",
+      "sourceSha256": "517958cdea389a1dc5422e66394a13f7bdec0440f3f87e56204666796cf6282b",
+      "bytes": 1609,
+      "sha256": "5ae6f92379baff509833532c3837e7904be7595fd8d15744563c1c7c4539b566"
+    },
+    {
+      "file": "SDK-CAPABILITIES.md",
+      "source": "docs/sdk/SDK_CAPABILITIES.md",
+      "classification": "current",
+      "sourceSha256": "ee4ffcb58ddf49aea09353b92c2235de8e8c2b9c3762bbf92a11c8c07076cf99",
+      "bytes": 3752,
+      "sha256": "20d6ff1b895a5583b170a820b9836f93d6aa6baaae046c77d3efd8d5bd27c013"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "source": "docs/sdk/AGENT_INTEGRATION_PROMPTS.md",
+      "classification": "current",
+      "sourceSha256": "d2029a8008994d7791b676f8144f3ac11f65314bd7e040197103f2af00689e37",
+      "bytes": 5518,
+      "sha256": "ed7b670f3db8d737713b46a1bb47af061b5552239b2419202e074dccdf99ac18"
+    },
+    {
+      "file": "SDK-RELEASE-PREPARATION.md",
+      "source": "docs/sdk/RELEASE_PREPARATION.md",
+      "classification": "current",
+      "sourceSha256": "87102390385021c00fcacfb780b302c16a4e276a21235cfc5af109e53cbf8f4c",
+      "bytes": 6396,
+      "sha256": "0041f11bbfb86ecd7c4015174fdf8e2556b2e68a656bf799dcfb786ca961e29f"
+    },
+    {
+      "file": "SDK-README.md",
+      "source": "docs/sdk/README.md",
+      "classification": "current",
+      "sourceSha256": "d254cad0cce30c7105a834e69645762650dec260f9d6a10a5b678d3e9e80b303",
+      "bytes": 2932,
+      "sha256": "17672909e723acb417ede88cdcaa6aa6951fe110b848057b6805b9c0ca7dacc7"
+    },
+    {
+      "file": "SDK-CORE-HANDOFF.md",
+      "source": "docs/sdk/CORE_IMPORTER_HANDOFF.md",
+      "classification": "current",
+      "sourceSha256": "7ea2d1f2d3d3db3486a4a450033f2aff3ea0e30b36745e03bf13a2b13fdce30a",
+      "bytes": 1579,
+      "sha256": "6167f489fe6dab937ac38b80166cdf9c3eeb59ec2c24844321af00e1128027ca"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "source": "docs/sdk/RUNTIME_HANDOFF.md",
+      "classification": "current",
+      "sourceSha256": "0940dc1b2b6102c2711c165381122639de6947abe087b95b5dea38ea6910d2ed",
+      "bytes": 2930,
+      "sha256": "1131973d6dc1ea9a9a21a084f0bb6eb9ecca48a41e9e409c29eb5846c4f66134"
+    },
+    {
+      "file": "TEMPLATE-IMPORT-WIZARD.md",
+      "source": "docs/sdk/TEMPLATE_IMPORT_WIZARD.md",
+      "classification": "historical",
+      "sourceSha256": "0077f7db47588d168d4e6320780bd5230f0193a5396c678ed0864d6169c3da9f",
+      "bytes": 11153,
+      "sha256": "79d7ef6b012f07c02c2ea3a9b97802680e632e6301d0c641d967f7c31593b531"
+    },
+    {
+      "file": "CONSUMER-COMPATIBILITY.md",
+      "source": "docs/sdk/CONSUMER_COMPATIBILITY.md",
+      "classification": "current",
+      "sourceSha256": "83f70e8a7614049d506d51e2951f639e36a847c6bbdb32c15d02c743c1aac086",
+      "bytes": 4636,
+      "sha256": "83f70e8a7614049d506d51e2951f639e36a847c6bbdb32c15d02c743c1aac086"
+    },
+    {
+      "file": "SDK-TROUBLESHOOTING.md",
+      "source": "docs/sdk/TROUBLESHOOTING.md",
+      "classification": "current",
+      "sourceSha256": "af82aba7e5572321081a05232f7acbf2a9dd8652d6cfb34e5cf2a046d130f0a1",
+      "bytes": 2671,
+      "sha256": "54f9cadeadd265538ebfe312456ceeae98873142f5ce47e498aa065286a40129"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "source": "docs/sdk/STUDIO_REFERENCE.md",
+      "classification": "current",
+      "sourceSha256": "eeac1807d74fcee008130003c5ed22d92f93dfbc932e10366cbb6fb311622ba7",
+      "bytes": 7341,
+      "sha256": "48f1de7e514f09f22f7fe0f220aeefe191991147bcceb8767560809e3787e353"
+    },
+    {
+      "file": "GITHUB-SETUP.md",
+      "source": "docs/sdk/GITHUB_SETUP.md",
+      "classification": "publication-preparation",
+      "sourceSha256": "30fd661df5e2b62e379dd5499390c80d4a0c3262eb94fe269f542a303b9446e5",
+      "bytes": 3672,
+      "sha256": "30fd661df5e2b62e379dd5499390c80d4a0c3262eb94fe269f542a303b9446e5"
+    },
+    {
+      "file": "FIELD-RULES-BROWSER-SESSION.md",
+      "source": "docs/field-rules/BROWSER_SESSION.md",
+      "classification": "current",
+      "sourceSha256": "b8544534da4c83435af9785beb5e3a1b88e20860f4cba3732ce1540068c5898a",
+      "bytes": 7886,
+      "sha256": "bb74470d76ddec79b20b8e7975426dcf3726b19aa3b713b9fc033ab0caae3d1a"
+    },
+    {
+      "file": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "source": "docs/field-rules/STUDIO_AND_HOSTS.md",
+      "classification": "current",
+      "sourceSha256": "2b0e56e10df00893c80989a7aea5860ff221375c9eeb82c135b0c7d14829c2bf",
+      "bytes": 16968,
+      "sha256": "24c9463399cbda580eccf2d37ab8342f135a94c00acb6b611d97e0031d307fdd"
+    },
+    {
+      "file": "TEMPLATE-RECOVERY.md",
+      "source": "docs/architecture/template-recovery.md",
+      "classification": "current",
+      "sourceSha256": "ec4783aa7f502e494ce80633db03adbe07cc1314eebb4cc954c4c783be328503",
+      "bytes": 7247,
+      "sha256": "ec4783aa7f502e494ce80633db03adbe07cc1314eebb4cc954c4c783be328503"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "source": "examples/template-editor-integration/README.md",
+      "classification": "current",
+      "sourceSha256": "196d8854d1b1f0c6a0c1e6c94749e4888a71def3e4a286eade52248889e7536d",
+      "bytes": 1321,
+      "sha256": "e4bdea3fb4f688e5bcca66331a63de536ce69826381946b06c98c1fe24f79675"
+    },
+    {
+      "file": "FieldRulesV2Host.tsx",
+      "source": "examples/template-editor-integration/src/FieldRulesV2Host.tsx",
+      "classification": "current",
+      "sourceSha256": "305823d120457af832b2b7ed139cbdc21fe3c86fbd229309ae4d3c0ed1024f51",
+      "bytes": 9443,
+      "sha256": "305823d120457af832b2b7ed139cbdc21fe3c86fbd229309ae4d3c0ed1024f51"
+    },
+    {
+      "file": "fieldHostLifecycle.ts",
+      "source": "examples/template-editor-integration/src/fieldHostLifecycle.ts",
+      "classification": "current",
+      "sourceSha256": "444f4ef18bdbb55bbb186a82dc5d4e445836540cc660f4df2b9e7094a52a0681",
+      "bytes": 14172,
+      "sha256": "444f4ef18bdbb55bbb186a82dc5d4e445836540cc660f4df2b9e7094a52a0681"
+    },
+    {
+      "file": "MINIMAL-RENDERER-V2.md",
+      "source": "examples/minimal-renderer/README.md",
+      "classification": "current",
+      "sourceSha256": "4e0aed7c63d04e3e16a364c70e403c0b61884350e6959e03f17e68e44c7406de",
+      "bytes": 391,
+      "sha256": "912021f3a01c7f413fe4f9c1a968264b38f18ed268022020eb2e777cf3590107"
+    },
+    {
+      "file": "FAMILY-EXAMPLE-V2.md",
+      "source": "examples/template-family-integration/README.md",
+      "classification": "current",
+      "sourceSha256": "196d8854d1b1f0c6a0c1e6c94749e4888a71def3e4a286eade52248889e7536d",
+      "bytes": 1103,
+      "sha256": "f874a5fd5c883f9f41e0703c79a485e2b71dbf28cf391df36009086364ebb289"
+    },
+    {
+      "file": "sdk-entry-points.json",
+      "source": "config/sdk-entry-points.json",
+      "classification": "current",
+      "sourceSha256": "bbf955ee6f35e5d5c0fdd17abbae04949fce720fbcbedbf137cb5a120f3ea7af",
+      "bytes": 3736,
+      "sha256": "bbf955ee6f35e5d5c0fdd17abbae04949fce720fbcbedbf137cb5a120f3ea7af"
+    },
+    {
+      "file": "sdk-public-api.json",
+      "source": "config/sdk-public-api.json",
+      "classification": "current",
+      "sourceSha256": "d923f2f7e918804347d1cb26ee8e08be5f25992f4a4e8af6ca691b38bd5df306",
+      "bytes": 55416,
+      "sha256": "d923f2f7e918804347d1cb26ee8e08be5f25992f4a4e8af6ca691b38bd5df306"
+    },
+    {
+      "file": "SDK-0.8-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_8_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "a21735dca091c8eaa57d8dec946c0da2f51b8c285526fbdb7a56586dcf7e3d53",
+      "bytes": 4816,
+      "sha256": "1dbccd78e809a2c46c8cfccfddc44176ca98c1dbd6e47866ab8eb38955a40855"
+    },
+    {
+      "file": "SDK-0.7-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_7_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "0fe6698881b2879f0e6bcef98bac18a8245f895d8bfa1ecaba363fbf5c8ae1b8",
+      "bytes": 3199,
+      "sha256": "546d568bb27f4cd8248b0f4957f10796a0dd756eeaf9c4191abac33a22bbea9e"
+    },
+    {
+      "file": "SDK-0.6-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_6_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "62e15d8daa218529e7adaed765d7e7fadb6ddb1f55f0f57a8d3047ce82465b1e",
+      "bytes": 5128,
+      "sha256": "ef9d670cafc8190a6d12cbf8e4a87e82cb3fea455288f0d32cad4f884116df88"
+    },
+    {
+      "file": "SDK-0.5-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_5_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "527e98e4068f68fccfe56a71bd0950e9138524f82fd5c246b824115a2b505c88",
+      "bytes": 1675,
+      "sha256": "8eb831c3c72302c80ac3d038b8b200537fd9d01bb1504607b00228a8b2badc24"
+    },
+    {
+      "file": "SDK-0.4.2-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_4_2_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "75ae6753f48bf743e6df328c9ef690a550048ae8c497d903cf001abb7f694343",
+      "bytes": 1110,
+      "sha256": "bd06a0dbdc71527ac00ea2b21c5397868c54e1536e661156452067ebae871d24"
+    },
+    {
+      "file": "SDK-0.4.1-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_4_1_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "caaad462a4a22c37a00f80f2c127a78defe38b913c30e289096fba7eddc4e07e",
+      "bytes": 1570,
+      "sha256": "b49feb5e2cb57c4be455bbba655bcf04b744760ef5cd9c5fbed4c21bbd4d1a29"
+    },
+    {
+      "file": "SDK-0.4-MIGRATION.md",
+      "source": "docs/sdk/SDK_0_4_MIGRATION.md",
+      "classification": "historical",
+      "sourceSha256": "9429c80ad51bb049a92bbff7939d7bf77bfc5234b89ed34ea576cf918b9fc3f0",
+      "bytes": 1802,
+      "sha256": "abfdf131472b357fdd7bbda2f5ef8115e4d9daa7623bf3ca33a63ac17b11b09e"
+    },
+    {
+      "file": "SDK-0.2-TO-0.7-HISTORICAL.md",
+      "source": "docs/sdk/SDK_0_2_TO_0_7_LOVABLE_HANDOFF.md",
+      "classification": "historical",
+      "sourceSha256": "f7d5bf7a630adb060e69a7f34a7be545269543f3de82b8346c53624ff3060779",
+      "bytes": 6925,
+      "sha256": "d1c0101e0635af0ec4f8b8fc1c42bacfd1f37f8e65b83b3c38227f8e0fd6130e"
+    },
+    {
+      "file": "SDK-QUICKSTART.md",
+      "source": "docs/sdk/QUICKSTART.md",
+      "classification": "current",
+      "sourceSha256": "af19a14de1ada716318b6934d643ff42e67fc3cfa4d9919362562099c432c877",
+      "bytes": 3679,
+      "sha256": "3d2b362103b08a371e836f4351f726232a1cf741e457e6036b0e917f94032f68"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "source": "docs/sdk/HOST_IMPLEMENTATION.md",
+      "classification": "current",
+      "sourceSha256": "8be0a5fcbac1559671e75f02a649dab490efa2fe9dd3a762c68c9c4bed6e18e8",
+      "bytes": 4852,
+      "sha256": "25a31b3569a3f46986661e31f1a3cc798f06a3a8ced7282dc7e65f0b1c5d47c2"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "source": "docs/sdk/FEATURES.md",
+      "classification": "current",
+      "sourceSha256": "a50b879d21ca8981ee28da31879569e368a0ced2382ed34bac36e3bfb919544a",
+      "bytes": 5268,
+      "sha256": "452c80c92f64016dfbb32a54d7c4447543096dde2e0e98b67a59c80436c37587"
+    },
+    {
+      "file": "SDK-API-GUIDE.md",
+      "source": "docs/sdk/API_GUIDE.md",
+      "classification": "current",
+      "sourceSha256": "eb43f348893bfe23ee33048df8fbe5748e5949463a186b2677139d2fc009c0cf",
+      "bytes": 2335,
+      "sha256": "01f45fdf7e25b6f15d7faf516d0d247f5129bbc2f941c28209a8e6da46c50eec"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "source": "docs/sdk/HISTORY.md",
+      "classification": "current",
+      "sourceSha256": "bd4a92444eba9b1215540ebb53e2f6c55082c243d799c77e96a564bcd8083886",
+      "bytes": 1293,
+      "sha256": "2a6bfd4b281fea5de6647dca2439a927ce1a8c45154537eab3e25c336167b1ec"
+    },
+    {
+      "file": "STUDIO-REDESIGN-HANDOFF.md",
+      "source": "docs/sdk/STUDIO_REDESIGN_HANDOFF.md",
+      "classification": "current",
+      "sourceSha256": "eaae0cfff802ad116b1ecdf0968263559345d897c76430f95e7c542713c91009",
+      "bytes": 1742,
+      "sha256": "27d933161dbcb8dc572cd7c8049668bd2d737799197753db018ca7fd69a24a02"
+    },
+    {
+      "file": "CompleteHost.tsx",
+      "source": "examples/template-editor-integration/src/CompleteHost.tsx",
+      "classification": "current",
+      "sourceSha256": "6dc723517c13a8f1c0de75008c70d6650ff4b583e8be22b976628f3cf87d2b44",
+      "bytes": 15631,
+      "sha256": "6dc723517c13a8f1c0de75008c70d6650ff4b583e8be22b976628f3cf87d2b44"
+    },
+    {
+      "file": "starterPersistence.ts",
+      "source": "examples/template-editor-integration/src/starterPersistence.ts",
+      "classification": "current",
+      "sourceSha256": "83e6c95d83ca68204e59d85daf7deac58898b2435919b0b1db6fe25fa04e7ae9",
+      "bytes": 9997,
+      "sha256": "83e6c95d83ca68204e59d85daf7deac58898b2435919b0b1db6fe25fa04e7ae9"
+    },
+    {
+      "file": "SDK-1.0-HISTORY.md",
+      "source": "docs/sdk/history/sdk-v1.0.0/README.md",
+      "classification": "historical",
+      "sourceSha256": "2600c192a910a035da9daa9782096aca60042623dacb97992588e3a2c8eec17b",
+      "bytes": 550,
+      "sha256": "d6449027ed3634d5fafed8a6d35c1a454654315c249ea1ff2d0c976fc4cecfc1"
+    },
+    {
+      "file": "HOST-KIT-DELIVERY.md",
+      "source": "docs/architecture/sdk-host-kit-delivery.md",
+      "classification": "publication-preparation",
+      "sourceSha256": "983cac4673ba7119a2100419aaf2afd82fc109877143eaa9293f8d00898e88de",
+      "bytes": 5566,
+      "sha256": "983cac4673ba7119a2100419aaf2afd82fc109877143eaa9293f8d00898e88de"
+    },
+    {
+      "file": "SDK-CHANGELOG.md",
+      "source": "docs/sdk/CHANGELOG.md",
+      "classification": "current",
+      "sourceSha256": "b208bec968e7df83b7555aeb6059f0bd02e352bc3ac443add8fabd7aecb096c1",
+      "bytes": 8272,
+      "sha256": "b208bec968e7df83b7555aeb6059f0bd02e352bc3ac443add8fabd7aecb096c1"
+    },
+    {
+      "file": "SHA256SUMS",
+      "classification": "checksums",
+      "bytes": 388,
+      "sha256": "2c7529417e0e946d54eb4e2cfcd8b7c01005ff9bdcee68729e74955b617b4782"
+    },
+    {
+      "file": "CORE-SHA256SUMS",
+      "classification": "checksums",
+      "bytes": 99,
+      "sha256": "2b86d89c47184595c3f198f9074ad583c9e346e4bf34702b5a05239bcf60419b"
+    },
+    {
+      "file": "LOCAL-RELEASE-VERIFICATION.md",
+      "classification": "local-only",
+      "bytes": 432,
+      "sha256": "ec6b484c83769b12be14e863a6d321cab06ffbd01709d92c595136c969d42872"
+    }
+  ],
+  "links": [
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md#choices-ordering-and-configuration-transactions",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "V2-EXAMPLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "FIELD-RULES-BROWSER-SESSION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-V2-INTEGRATION.md",
+      "target": "TEMPLATE-RECOVERY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-LIFECYCLE.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-LIFECYCLE.md",
+      "target": "V2-EXAMPLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-LIFECYCLE.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-LIFECYCLE.md",
+      "target": "TEMPLATE-RECOVERY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-RELEASE-NOTES.md",
+      "target": "SDK-2.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-RELEASE-NOTES.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.1.0-RELEASE-NOTES.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.1.0-RELEASE-NOTES.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "https://github.com/Sleinity/template-tool/releases/tag/sdk-v1.0.0",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-1.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-2.0-MIGRATION.md",
+      "target": "TEMPLATE-RECOVERY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-OPERATION-OUTCOMES.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-OPERATION-OUTCOMES.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-RELEASE-NOTES.md",
+      "target": "SDK-1.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-RELEASE-NOTES.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-RELEASE-NOTES.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-RELEASE-NOTES.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-MIGRATION.md",
+      "target": "SDK-0.8-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-MIGRATION.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-MIGRATION.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-MIGRATION.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-MIGRATION.md",
+      "target": "TEMPLATE-RECOVERY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-INSTALLATION.md",
+      "target": "SHA256SUMS",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-INSTALLATION.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-INSTALLATION.md",
+      "target": "SDK-DELIVERY-MANIFEST.json",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-INSTALLATION.md",
+      "target": "SDK-0.8-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CAPABILITIES.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CAPABILITIES.md",
+      "target": "SDK-API-GUIDE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CAPABILITIES.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "target": "SDK-CAPABILITIES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "AGENT-INTEGRATION-PROMPTS.md",
+      "target": "SDK-0.8-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RELEASE-PREPARATION.md",
+      "target": "SDK-2.0.1-RELEASE-NOTES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RELEASE-PREPARATION.md",
+      "target": "SDK-2.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RELEASE-PREPARATION.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RELEASE-PREPARATION.md",
+      "target": "GITHUB-SETUP.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RELEASE-PREPARATION.md",
+      "target": "HOST-KIT-DELIVERY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "https://github.com/Sleinity/template-tool/releases/download/sdk-v2.0.1/template-sdk-2.0.1-host-kit.zip",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-2.1.0-RELEASE-NOTES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-CHANGELOG.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-API-GUIDE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "STUDIO-REFERENCE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-INSTALLATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "CONSUMER-COMPATIBILITY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-TROUBLESHOOTING.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-CAPABILITIES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "AGENT-INTEGRATION-PROMPTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-2.0.1-RELEASE-NOTES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-2.0.1-RELEASE-NOTES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-2.0-RELEASE-NOTES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-2.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-RELEASE-PREPARATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-RUNTIME-HANDOFF.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-README.md",
+      "target": "SDK-HISTORY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CORE-HANDOFF.md",
+      "target": "sleinity-template-core-2.1.0.tgz",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CORE-HANDOFF.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CORE-HANDOFF.md",
+      "target": "SDK-RUNTIME-HANDOFF.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CORE-HANDOFF.md",
+      "target": "SDK-INSTALLATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CORE-HANDOFF.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-INSTALLATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-HOST-STARTER.zip",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "sleinity-template-core-2.1.0.tgz",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "sleinity-template-browser-2.1.0.tgz",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "sleinity-template-react-2.1.0.tgz",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "TEMPLATE-RECOVERY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-2.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-CAPABILITIES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "SDK-0.8-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-RUNTIME-HANDOFF.md",
+      "target": "https://github.com/Sleinity/template-tool",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "TEMPLATE-IMPORT-WIZARD.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-TROUBLESHOOTING.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-TROUBLESHOOTING.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-TROUBLESHOOTING.md",
+      "target": "CONSUMER-COMPATIBILITY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-TROUBLESHOOTING.md",
+      "target": "SDK-HISTORY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/packages/template-react/src/fieldSessionV2.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/packages/template-react/test/sessionLifecycle.browser.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/examples/template-editor-integration/src/FieldRulesV2Host.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/scripts/example-lifecycle/verify.mjs",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/field-rules/FieldContentEditorV2.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/field-rules/deferredFieldDrafts.test.ts",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/field-rules/FieldConfigurationEditorV2.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/field-rules/choiceAuthoring.test.ts",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/components/template-family/FamilyVariantPropertyTable.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/scripts/repository/verify-sdk-061-family-host.mjs",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/components/template-family/FamilyFontPreparationPanel.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/scripts/repository/verify-font-reactivation.mjs",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/components/EditorLayout.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/components/template-family/ContextPreviewDock.test.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/workspace/DraftEditor.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/scripts/editor-performance/verify.mjs",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/components/template-package/quality/TemplatePackageQualityPanel.tsx",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/bf1c1e2bd04cc9ca16e0b0c8bf3d017cc9bec924/apps/studio/src/components/template-package/quality/TemplatePackageQualityPanels.test.ts",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "STUDIO-REDESIGN-HANDOFF.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "STUDIO-REFERENCE.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-BROWSER-SESSION.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-BROWSER-SESSION.md",
+      "target": "SDK-2.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-BROWSER-SESSION.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "target": "FieldRulesV2Host.tsx",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "target": "SDK-1.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "SDK-HOST-STARTER.zip",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "CompleteHost.tsx",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "starterPersistence.ts",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "fieldHostLifecycle.ts",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "FieldRulesV2Host.tsx",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "STUDIO-REFERENCE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "V2-EXAMPLE.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "MINIMAL-RENDERER-V2.md",
+      "target": "FieldRulesV2Host.tsx",
+      "kind": "local-verified"
+    },
+    {
+      "file": "MINIMAL-RENDERER-V2.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "MINIMAL-RENDERER-V2.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FAMILY-EXAMPLE-V2.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FAMILY-EXAMPLE-V2.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FAMILY-EXAMPLE-V2.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "FAMILY-EXAMPLE-V2.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.8-MIGRATION.md",
+      "target": "SDK-INSTALLATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.7-MIGRATION.md",
+      "target": "SDK-INSTALLATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.7-MIGRATION.md",
+      "target": "SDK-0.2-TO-0.7-HISTORICAL.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.6-MIGRATION.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.5-MIGRATION.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.4.2-MIGRATION.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.4.1-MIGRATION.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-0.4-MIGRATION.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-QUICKSTART.md",
+      "target": "https://github.com/Sleinity/template-tool/releases/download/sdk-v2.0.1/template-sdk-2.0.1-host-kit.zip",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-QUICKSTART.md",
+      "target": "https://github.com/Sleinity/template-tool/releases/download/sdk-v2.0.1/SHA256SUMS",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-QUICKSTART.md",
+      "target": "SDK-HOST-IMPLEMENTATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-QUICKSTART.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-QUICKSTART.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "target": "SDK-HOST-LIFECYCLE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "target": "CONSUMER-COMPATIBILITY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HOST-IMPLEMENTATION.md",
+      "target": "STUDIO-REFERENCE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "SDK-QUICKSTART.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "SDK-API-GUIDE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "FIELD-RULES-STUDIO-AND-HOSTS.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "SDK-V2-INTEGRATION.md#read-only-inspection-and-motion",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "SDK-V2-INTEGRATION.md#read-only-inspection-and-motion",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "SDK-OPERATION-OUTCOMES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-FEATURES.md",
+      "target": "STUDIO-REFERENCE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-API-GUIDE.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-API-GUIDE.md",
+      "target": "SDK-FEATURES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-1.0-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-1.0-RELEASE-NOTES.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-1.0-HISTORY.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.8-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.7-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.6-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.5-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.4.2-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.4.1-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.4-MIGRATION.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "SDK-0.2-TO-0.7-HISTORICAL.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-HISTORY.md",
+      "target": "TEMPLATE-IMPORT-WIZARD.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "STUDIO-REDESIGN-HANDOFF.md",
+      "target": "STUDIO-REFERENCE.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-1.0-HISTORY.md",
+      "target": "https://github.com/Sleinity/template-tool/releases/tag/sdk-v1.0.0",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-1.0-HISTORY.md",
+      "target": "SDK-README.md",
+      "kind": "local-verified"
+    },
+    {
+      "file": "SDK-CHANGELOG.md",
+      "target": "https://github.com/Sleinity/template-tool/releases/tag/sdk-v2.0.1",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-CHANGELOG.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/1fac7d63d4ccaf4daa5a4503a6e7df1b61305822/docs/sdk/SDK_2_0_MIGRATION.md",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-CHANGELOG.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/1fac7d63d4ccaf4daa5a4503a6e7df1b61305822/packages/template-core/CHANGELOG.md",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-CHANGELOG.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/1fac7d63d4ccaf4daa5a4503a6e7df1b61305822/packages/template-browser/CHANGELOG.md",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "SDK-CHANGELOG.md",
+      "target": "https://github.com/Sleinity/template-tool/blob/1fac7d63d4ccaf4daa5a4503a6e7df1b61305822/packages/template-react/CHANGELOG.md",
+      "kind": "external-unchecked"
+    },
+    {
+      "file": "LOCAL-RELEASE-VERIFICATION.md",
+      "target": "SDK-V2-INTEGRATION.md",
+      "kind": "local-verified"
+    }
+  ],
+  "uploadFiles": [
+    "sleinity-template-core-2.1.0.tgz",
+    "sleinity-template-browser-2.1.0.tgz",
+    "sleinity-template-react-2.1.0.tgz",
+    "SDK-HOST-STARTER.zip",
+    "SDK-V2-INTEGRATION.md",
+    "SDK-HOST-LIFECYCLE.md",
+    "SDK-2.0-RELEASE-NOTES.md",
+    "SDK-2.0.1-RELEASE-NOTES.md",
+    "SDK-2.1.0-RELEASE-NOTES.md",
+    "SDK-2.0-MIGRATION.md",
+    "SDK-OPERATION-OUTCOMES.md",
+    "SDK-1.0-RELEASE-NOTES.md",
+    "SDK-1.0-MIGRATION.md",
+    "SDK-INSTALLATION.md",
+    "SDK-CAPABILITIES.md",
+    "AGENT-INTEGRATION-PROMPTS.md",
+    "SDK-RELEASE-PREPARATION.md",
+    "SDK-README.md",
+    "SDK-CORE-HANDOFF.md",
+    "SDK-RUNTIME-HANDOFF.md",
+    "TEMPLATE-IMPORT-WIZARD.md",
+    "CONSUMER-COMPATIBILITY.md",
+    "SDK-TROUBLESHOOTING.md",
+    "STUDIO-REFERENCE.md",
+    "GITHUB-SETUP.md",
+    "FIELD-RULES-BROWSER-SESSION.md",
+    "FIELD-RULES-STUDIO-AND-HOSTS.md",
+    "TEMPLATE-RECOVERY.md",
+    "V2-EXAMPLE.md",
+    "FieldRulesV2Host.tsx",
+    "fieldHostLifecycle.ts",
+    "MINIMAL-RENDERER-V2.md",
+    "FAMILY-EXAMPLE-V2.md",
+    "sdk-entry-points.json",
+    "sdk-public-api.json",
+    "SDK-0.8-MIGRATION.md",
+    "SDK-0.7-MIGRATION.md",
+    "SDK-0.6-MIGRATION.md",
+    "SDK-0.5-MIGRATION.md",
+    "SDK-0.4.2-MIGRATION.md",
+    "SDK-0.4.1-MIGRATION.md",
+    "SDK-0.4-MIGRATION.md",
+    "SDK-0.2-TO-0.7-HISTORICAL.md",
+    "SDK-QUICKSTART.md",
+    "SDK-HOST-IMPLEMENTATION.md",
+    "SDK-FEATURES.md",
+    "SDK-API-GUIDE.md",
+    "SDK-HISTORY.md",
+    "STUDIO-REDESIGN-HANDOFF.md",
+    "CompleteHost.tsx",
+    "starterPersistence.ts",
+    "SDK-1.0-HISTORY.md",
+    "HOST-KIT-DELIVERY.md",
+    "SDK-CHANGELOG.md",
+    "SHA256SUMS",
+    "CORE-SHA256SUMS",
+    "LOCAL-RELEASE-VERIFICATION.md",
+    "SDK-DELIVERY-MANIFEST.json"
+  ]
+}
