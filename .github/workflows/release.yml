@@ -64,19 +64,26 @@ jobs:
       - run: pnpm ci:portable
       - uses: ./.github/actions/sdk-certified-inputs
         with:
-          certification-run-id: ${{ vars.SDK_RELEASE_CERTIFICATION_RUN_ID }}
-          frozen-sha256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
+          certification-run-id: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_CERTIFICATION_RUN_ID || vars.SDK_RELEASE_CERTIFICATION_RUN_ID }}
+          frozen-sha256: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_FROZEN_SHA256 || vars.SDK_RELEASE_FROZEN_SHA256 }}
           fixture-key: ${{ secrets.SDK_CERT_FIXTURE_KEY }}
+          release-version: ${{ env.SDK_VERSION }}
+          live-fidelity-sha256: ${{ vars.SDK_RELEASE_LIVE_FIDELITY_SHA256 }}
       - name: Install pinned Chromium for packed reference acceptance
         run: pnpm exec playwright install chromium
-      - run: node scripts/repository/verify-template-editor-reference.mjs --archives "$SDK_CERTIFIED_ARCHIVES"
-      - run: node scripts/repository/verify-template-family-reference.mjs --archives "$SDK_CERTIFIED_ARCHIVES"
+      - name: Verify packed hosts for the current SDK release
+        if: env.SDK_VERSION == '2.1.0'
+        run: bash scripts/candidate-certification/portable-hosts.sh "$SDK_CERTIFIED_ARCHIVES" "$RUNNER_TEMP/sdk-certified-hosts"
+      - if: env.SDK_VERSION != '2.1.0'
+        run: node scripts/repository/verify-template-editor-reference.mjs --archives "$SDK_CERTIFIED_ARCHIVES"
+      - if: env.SDK_VERSION != '2.1.0'
+        run: node scripts/repository/verify-template-family-reference.mjs --archives "$SDK_CERTIFIED_ARCHIVES"
       - name: Publish the frozen SDK 2.1.0 archives without rebuilding
         if: env.SDK_VERSION == '2.1.0'
         run: node scripts/release-delivery/publish-frozen.mjs publish "$SDK_CERTIFIED_ARCHIVES"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SDK_RELEASE_FROZEN_SHA256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
+          SDK_RELEASE_FROZEN_SHA256: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_FROZEN_SHA256 || vars.SDK_RELEASE_FROZEN_SHA256 }}
       - if: env.SDK_VERSION != '2.1.0'
         run: pnpm release
         env:
@@ -143,9 +150,11 @@ jobs:
         run: pnpm ci:portable
       - uses: ./.github/actions/sdk-certified-inputs
         with:
-          certification-run-id: ${{ vars.SDK_RELEASE_CERTIFICATION_RUN_ID }}
-          frozen-sha256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
+          certification-run-id: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_CERTIFICATION_RUN_ID || vars.SDK_RELEASE_CERTIFICATION_RUN_ID }}
+          frozen-sha256: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_FROZEN_SHA256 || vars.SDK_RELEASE_FROZEN_SHA256 }}
           fixture-key: ${{ secrets.SDK_CERT_FIXTURE_KEY }}
+          release-version: ${{ env.SDK_VERSION }}
+          live-fidelity-sha256: ${{ vars.SDK_RELEASE_LIVE_FIDELITY_SHA256 }}
       - name: Verify published core consumer
         run: pnpm published-core:verify
         env:
@@ -170,7 +179,7 @@ jobs:
         if: env.SDK_VERSION == '2.1.0'
         run: node scripts/release-delivery/publish-frozen.mjs compare "$SDK_CERTIFIED_ARCHIVES" release-artifacts
         env:
-          SDK_RELEASE_FROZEN_SHA256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
+          SDK_RELEASE_FROZEN_SHA256: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_FROZEN_SHA256 || vars.SDK_RELEASE_FROZEN_SHA256 }}
       - name: Install pinned Chromium for runtime verification
         run: pnpm exec playwright install chromium
       - name: Verify secret-free vendored runtime consumer (npm)
@@ -186,7 +195,11 @@ jobs:
         env:
           TEMPLATE_CONSUMER_PACKAGE_MANAGER: pnpm
           TEMPLATE_RUNTIME_RELEASE_VERSION: ${{ env.SDK_VERSION }}
+      - name: Verify published packed hosts for SDK 2.1.0
+        if: env.SDK_VERSION == '2.1.0'
+        run: bash scripts/candidate-certification/portable-hosts.sh release-artifacts "$RUNNER_TEMP/sdk-publication-acceptance"
       - name: Verify fresh hosts, font authority and storage from published archives
+        if: env.SDK_VERSION != '2.1.0'
         run: |
           for manager in npm pnpm; do
             node scripts/host-starter/verify.mjs --archives release-artifacts --manager "$manager" --output "$RUNNER_TEMP/sdk-publication-acceptance/$manager/starter"
@@ -194,12 +207,14 @@ jobs:
             node scripts/repository/verify-blocked-storage.mjs --archives release-artifacts --manager "$manager" --output "$RUNNER_TEMP/sdk-publication-acceptance/$manager/storage"
           done
       - name: Verify packed template editor reference from published archives
+        if: env.SDK_VERSION != '2.1.0'
         run: >-
           node scripts/repository/verify-template-editor-reference.mjs
           --archives release-artifacts
         env:
           TEMPLATE_RUNTIME_RELEASE_VERSION: ${{ env.SDK_VERSION }}
       - name: Verify packed Template Family reference from published archives
+        if: env.SDK_VERSION != '2.1.0'
         run: >-
           node scripts/repository/verify-template-family-reference.mjs
           --archives release-artifacts
@@ -226,7 +241,7 @@ jobs:
         run: node scripts/release-delivery/publish-frozen.mjs promote "$SDK_CERTIFIED_ARCHIVES" release-artifacts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SDK_RELEASE_FROZEN_SHA256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
+          SDK_RELEASE_FROZEN_SHA256: ${{ env.SDK_VERSION == '2.1.0' && vars.SDK_210_FROZEN_SHA256 || vars.SDK_RELEASE_FROZEN_SHA256 }}
       - name: Create SDK release and publish seven verified downloads
         run: |
           gh release view "$SDK_RELEASE_TAG" >/dev/null 2>&1 ||

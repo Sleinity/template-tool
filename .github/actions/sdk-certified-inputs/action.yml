@@ -7,6 +7,12 @@ inputs:
   frozen-sha256:
     required: true
     description: SHA-256 of its approved FROZEN-CANDIDATE.json
+  release-version:
+    required: false
+    description: Resolved fixed SDK release version
+  live-fidelity-sha256:
+    required: false
+    description: Approved SDK 2.1.0 live fidelity receipt hash
   fixture-key:
     required: true
     description: AES-GCM key held in the SDK_CERT_FIXTURE_KEY secret
@@ -31,7 +37,14 @@ runs:
       run: node scripts/candidate-certification/release-inputs.mjs verify "$RUNNER_TEMP/sdk-certified-inputs/archives"
       env:
         SDK_RELEASE_FROZEN_SHA256: ${{ inputs.frozen-sha256 }}
+    - name: Verify the approved live Exporter 0.6.2 qualification
+      if: inputs.release-version == '2.1.0'
+      shell: bash
+      run: node scripts/candidate-certification/live-062.mjs "$RUNNER_TEMP/sdk-certified-inputs/archives" "$RUNNER_TEMP/sdk-certified-inputs/LIVE-062.json"
+      env:
+        SDK_RELEASE_LIVE_FIDELITY_SHA256: ${{ inputs.live-fidelity-sha256 }}
     - name: Restore authenticated exact fixtures
+      if: inputs.release-version != '2.1.0'
       shell: bash
       run: node scripts/candidate-certification/fixtures.mjs restore "$RUNNER_TEMP/sdk-certified-inputs/fixtures.enc" "$RUNNER_TEMP/sdk-fixtures"
       env:

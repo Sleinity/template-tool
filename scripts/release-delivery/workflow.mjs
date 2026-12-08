@@ -14,7 +14,7 @@ export function assertDeliveryWorkflow(source) {
     const restore = job.indexOf('uses: ./.github/actions/sdk-certified-inputs');
     const firstPrivateConsumer = job.search(/verify-template-editor-reference\.mjs|verify-runtime-release-consumer\.mjs/);
     const certifiedInputs = job.slice(restore, job.indexOf('\n      - ', restore + 1));
-    if (restore < 0 || firstPrivateConsumer < restore || !certifiedInputs.includes('vars.SDK_RELEASE_CERTIFICATION_RUN_ID') || !certifiedInputs.includes('vars.SDK_RELEASE_FROZEN_SHA256') || !certifiedInputs.includes('secrets.SDK_CERT_FIXTURE_KEY')) throw new Error('Exact host checks require bound certified inputs');
+    if (restore < 0 || firstPrivateConsumer < restore || !certifiedInputs.includes('vars.SDK_RELEASE_CERTIFICATION_RUN_ID') || !certifiedInputs.includes('vars.SDK_RELEASE_FROZEN_SHA256') || !certifiedInputs.includes('secrets.SDK_CERT_FIXTURE_KEY') || !certifiedInputs.includes('vars.SDK_RELEASE_LIVE_FIDELITY_SHA256')) throw new Error('Exact host checks require bound certified inputs');
     if (!/name: Remove decrypted release test fixtures\n\s+if: always\(\)\n\s+run: rm -rf "\$RUNNER_TEMP\/sdk-fixtures"/.test(job)) throw new Error('Decrypted release fixtures require unconditional cleanup');
   }
   if (!publish.includes('--archives "$SDK_CERTIFIED_ARCHIVES"')) throw new Error('Prepublication reference checks must use certified archives');

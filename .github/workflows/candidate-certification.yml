@@ -39,20 +39,31 @@ jobs:
           name: frozen-candidate-inputs
           path: ${{ runner.temp }}/candidate-inputs
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Resolve fixed SDK release metadata
+        run: node scripts/repository/sdk-runtime-manifest.mjs env >> "$GITHUB_ENV"
       - name: Verify candidate before decrypting fixtures
         run: node scripts/candidate-certification/frozen.mjs verify "$RUNNER_TEMP/candidate-inputs/archives" --sources
       - name: Verify the clean checkout portable gate
         run: pnpm ci:portable
       - name: Verify release input and publication contracts
         run: node --test scripts/candidate-certification/*.test.mjs scripts/release-delivery/*.test.mjs
+      - name: Verify local live Exporter 0.6.2 evidence against the supplied archives
+        if: env.SDK_VERSION == '2.1.0'
+        run: node scripts/candidate-certification/live-062.mjs "$RUNNER_TEMP/candidate-inputs/archives" "$RUNNER_TEMP/candidate-inputs/LIVE-062.json" --candidate
       - name: Restore authenticated exact fixtures
+        if: env.SDK_VERSION != '2.1.0'
         run: node scripts/candidate-certification/fixtures.mjs restore "$RUNNER_TEMP/candidate-inputs/fixtures.enc" "$RUNNER_TEMP/sdk-fixtures"
         env:
           SDK_CERT_FIXTURE_KEY: ${{ secrets.SDK_CERT_FIXTURE_KEY }}
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Install and verify supplied 2.1.0 archives without private templates
+        if: env.SDK_VERSION == '2.1.0'
+        run: bash scripts/candidate-certification/portable-hosts.sh "$RUNNER_TEMP/candidate-inputs/archives" "$RUNNER_TEMP/candidate-results"
       - name: Functional acceptance of supplied archives only
+        if: env.SDK_VERSION != '2.1.0'
         run: node scripts/candidate-certification/run.mjs --archives "$RUNNER_TEMP/candidate-inputs/archives" --output "$RUNNER_TEMP/candidate-results"
       - name: Rehearse both prepublication reference entry commands
+        if: env.SDK_VERSION != '2.1.0'
         run: |
           node scripts/repository/verify-template-editor-reference.mjs --archives "$RUNNER_TEMP/candidate-inputs/archives"
           node scripts/repository/verify-template-family-reference.mjs --archives "$RUNNER_TEMP/candidate-inputs/archives"
