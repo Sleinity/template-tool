@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "sdk-2.1.0-live-fidelity-v1",
+  "exporterVersion": "0.6.2",
+  "exporterArchiveSha256": "b88713baee72ac090c99267314b6ceeb899a16c14efdaa2f05fd310bddf2058a",
+  "archives": [
+    {
+      "file": "sleinity-template-core-2.1.0.tgz",
+      "bytes": 500815,
+      "sha256": "6af83eba7aaa9fece367b947c33077a1f2df6278e46021658dd597b12e907457"
+    },
+    {
+      "file": "sleinity-template-browser-2.1.0.tgz",
+      "bytes": 283490,
+      "sha256": "3c4294b0fc5dc4a465ba054e12a00b70a8f860c202d3ee5a8ba23b13d57554dc"
+    },
+    {
+      "file": "sleinity-template-react-2.1.0.tgz",
+      "bytes": 223867,
+      "sha256": "caa33bc1267e1f09d5ea33a24f995014e64602987235824a0998c5ad469dfa69"
+    }
+  ],
+  "reviewedAgainstCanvas": true,
+  "referencePromotion": false,
+  "browser": "149.0.7827.55",
+  "cases": {
+    "baseline": {
+      "sourceArchiveSha256": "93eb5258e6c70670a187fba4c4c58fcf0b5f897421f1c54448e627bbdf5b8925",
+      "sourcePngSha256": "c3e6cd3c3a8ac7705d2e99b407cdc20adb22948269598d7d219b95c4c9289c0a",
+      "sdkPngPixelsSha256": "04ac07481c2daada4d63c0fa73e16705f65447522b19e1f9e01aad779251f929",
+      "fontSha256": [
+        "523d8be1ea86cb2563d503c8de51bfd2c69ab78cdfb72038873adf9cdfcbe2be"
+      ],
+      "width": 1920,
+      "height": 1080,
+      "previewCompared": true,
+      "pngCompared": true,
+      "repeatable": true,
+      "reopened": true,
+      "authoredColorReset": true,
+      "renderIdentityReviewed": true,
+      "settlement": "unsupported",
+      "compatibilityNodes": 26
+    },
+    "longer": {
+      "sourceArchiveSha256": "e39c590462a93f0570edfbecf50dcbd2662ba4efeb071d73e208711950cc681f",
+      "sourcePngSha256": "f400fb01ec4682afa53b94bbd7fedd847dcddb96c3ba14fd9d6779956604efe9",
+      "sdkPngPixelsSha256": "d79d01e01e7ebb4d2ae583a0f2618c794f3176828daf6cafd9a66275fa758d6d",
+      "fontSha256": [
+        "523d8be1ea86cb2563d503c8de51bfd2c69ab78cdfb72038873adf9cdfcbe2be"
+      ],
+      "width": 1920,
+      "height": 1080,
+      "previewCompared": true,
+      "pngCompared": true,
+      "repeatable": true,
+      "reopened": true,
+      "authoredColorReset": true,
+      "renderIdentityReviewed": true,
+      "settlement": "unsupported",
+      "compatibilityNodes": 26
+    },
+    "narrower": {
+      "sourceArchiveSha256": "7e5f3a5a3e81095e98c28aa9d7efcc5a140db377dea007f3a4a6bec7d0934b0c",
+      "sourcePngSha256": "c3e6cd3c3a8ac7705d2e99b407cdc20adb22948269598d7d219b95c4c9289c0a",
+      "sdkPngPixelsSha256": "e9558076afaf9fc4ba3cbfa4dab41102a85b3e2b505dc21df8798cae7bf3dfe7",
+      "fontSha256": [
+        "523d8be1ea86cb2563d503c8de51bfd2c69ab78cdfb72038873adf9cdfcbe2be"
+      ],
+      "width": 1600,
+      "height": 1080,
+      "previewCompared": true,
+      "pngCompared": true,
+      "repeatable": true,
+      "reopened": true,
+      "authoredColorReset": true,
+      "renderIdentityReviewed": true,
+      "settlement": "unsupported",
+      "compatibilityNodes": 26
+    }
+  },
+  "family": {
+    "sameExporterVersion": true,
+    "switchDesigns": true,
+    "exactReopen": true,
+    "sharedHeadlineEdit": true
+  },
+  "longerEditMatchesReimportPixels": true,
+  "scope": "Live compatibility rendering, including authored color defaults and canvas bounds."
+}
