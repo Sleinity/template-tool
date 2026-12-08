@@ -32,7 +32,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Rehearse SDK 2.1.0 packed hosts
         if: env.SDK_VERSION == '2.1.0'
-        run: bash scripts/candidate-certification/portable-hosts.sh "$SDK_CERTIFIED_ARCHIVES" "$RUNNER_TEMP/sdk-publication-rehearsal/hosts"
+        run: bash scripts/candidate-certification/portable-hosts.sh "$SDK_CERTIFIED_ARCHIVES" "$RUNNER_TEMP/sdk-publication-preflight-hosts"
       - name: Rehearse exact prepublication reference commands
         if: env.SDK_VERSION != '2.1.0'
         run: |
@@ -47,6 +47,8 @@ jobs:
         if: always()
         with:
           name: release-preflight-results
-          path: ${{ runner.temp }}/sdk-publication-rehearsal/
+          path: |
+            ${{ runner.temp }}/sdk-publication-rehearsal/
+            ${{ runner.temp }}/sdk-publication-preflight-hosts/
           retention-days: 3
           if-no-files-found: warn
