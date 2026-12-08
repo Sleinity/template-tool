@@ -142,6 +142,30 @@ ambiguous.variants[1].groupAssignments = { size: 'square' };
 const ambiguousRestored = reconstructProjection(check({ kind: 'family', family: ambiguous, content: familyContent, selectedVariantId: 'a', sessionAssets: {} }));
 assert(ambiguousRestored.kind === 'family', 'Family reconstruction');
 equal(resolveTemplateFieldFamilySelectionV2(ambiguousRestored.family, { groupSelections: { size: 'square' } }), resolveTemplateFieldFamilySelectionV2(ambiguous, { groupSelections: { size: 'square' } }), 'ambiguous selector');
+const freezeDefinition = <T,>(value: T): T => {
+    if (value && typeof value === 'object') {
+        Object.values(value).forEach(freezeDefinition);
+        Object.freeze(value);
+    }
+    return value;
+};
+const frozenFamily = freezeDefinition(structuredClone(family));
+for (const variant of ['a', 'a', 'b', 'b', 'a']) {
+    const current = materializeTemplateFieldFamilyVariantV2(frozenFamily, variant, familyContent);
+    const expected = materializeTemplateFieldFamilyVariantV2(family, variant, familyContent);
+    equal(current, expected, 'Cached Family definitions retain mutable-path output and provenance');
+    assert(current.effectivePackage, 'The selected definition remains available');
+    current.effectivePackage.name = 'Changed by caller';
+    delete current.configurationAuthority['text:title'];
+}
+const renamed = structuredClone(family);
+renamed.variants[0].packageValue.name = 'New source';
+const afterReimport = materializeTemplateFieldFamilyVariantV2(freezeDefinition(renamed), 'a', familyContent);
+assert(afterReimport.effectivePackage?.name === 'New source', 'A new Family object with the same IDs gets an independent definition');
+const shallowFamily = Object.freeze(structuredClone(family));
+materializeTemplateFieldFamilyVariantV2(shallowFamily, 'a', familyContent);
+shallowFamily.variants[0].packageValue.name = 'Mutable variant source';
+assert(materializeTemplateFieldFamilyVariantV2(shallowFamily, 'a', familyContent).effectivePackage?.name === 'Mutable variant source', 'A shallow freeze cannot cache a mutable variant');
 const mutable = structuredClone(pkg);
 const projection = check({ kind: 'single', packageValue: mutable, content, sessionAssets: {} });
 mutable.name = 'Changed outside';

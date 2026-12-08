@@ -1,3 +1,4 @@
+import { getFigmaProducerPolicy, type FigmaProducerVersion } from "../figmaProducerPolicy";
 import type {
   PackageColor,
   PackagePaint,
@@ -67,7 +68,7 @@ type NativeResolvedSolidProvenance = Omit<
   "normalizationRevision" | "opacityDisposition"
 > & {
   sourceAuthority: "native-canonical-source";
-  producerPluginVersion: "0.6.1";
+  producerPluginVersion: FigmaProducerVersion;
   evidenceRevision: string;
   normalizationRevision: null;
   opacityDisposition: "canonical-paint-opacity";
@@ -82,9 +83,9 @@ function nativeCanonicalSolidEvidence(
   rawFigmaPath: string | null;
   evidenceRevision: string;
 } | null {
+  const producerPolicy = getFigmaProducerPolicy(source);
   if (
-    source?.type !== "figma" ||
-    source.pluginVersion !== "0.6.1" ||
+    !producerPolicy?.nativeSolidOpacity ||
     paint.solidPaintSource ||
     paint.color.a !== 1
   ) return null;
@@ -402,7 +403,7 @@ function resolveOrderedSolidPaint(
         canonicalPath,
         rawFigmaPath: nativeEvidence!.rawFigmaPath,
         sourceAuthority: "native-canonical-source",
-        producerPluginVersion: "0.6.1",
+        producerPluginVersion: getFigmaProducerPolicy(source)!.version,
         evidenceRevision: nativeEvidence!.evidenceRevision,
         normalizationRevision: null,
         opacityDisposition: "canonical-paint-opacity",
@@ -879,7 +880,7 @@ export function resolvePrimitiveAppearance(
   const routedOrderedNormalPaintStack = routed && orderedNormalPaintStackCandidate;
   const sourceInput = {
     packageId: options.packageId,
-    ...(options.source?.type === "figma" && options.source.pluginVersion === "0.6.1"
+    ...(getFigmaProducerPolicy(options.source)?.nativeSolidOpacity
       ? { nativeSolidAuthoritySource: options.source }
       : {}),
     nodeId: node.id,

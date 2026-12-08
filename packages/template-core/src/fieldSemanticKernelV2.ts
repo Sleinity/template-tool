@@ -71,18 +71,25 @@ function cloneValue<T>(value: T): T {
     : JSON.parse(JSON.stringify(value)) as T;
 }
 
+type GraphemeSegmenter = { segment(input: string): Iterable<unknown> };
+type GraphemeSegmenterConstructor = new (
+  locale?: string,
+  options?: { granularity: "grapheme" },
+) => GraphemeSegmenter;
+
+let graphemeSegmenter: { constructor: GraphemeSegmenterConstructor; segmenter: GraphemeSegmenter } | undefined;
+
 /** Unicode extended-grapheme count used by both Text and Textarea limits. */
 export function countTemplateFieldGraphemesV1(value: string): number {
-  const Segmenter = typeof Intl === "undefined" ? undefined : (Intl as unknown as {
-    Segmenter?: new (
-      locale?: string,
-      options?: { granularity: "grapheme" },
-    ) => { segment(input: string): Iterable<unknown> };
-  }).Segmenter;
+  const Segmenter = typeof Intl === "undefined" ? undefined
+    : (Intl as unknown as { Segmenter?: GraphemeSegmenterConstructor }).Segmenter;
   if (Segmenter) {
-    return Array.from(
-      new Segmenter("und", { granularity: "grapheme" }).segment(value),
-    ).length;
+    if (graphemeSegmenter?.constructor !== Segmenter) {
+      graphemeSegmenter = { constructor: Segmenter, segmenter: new Segmenter("und", { granularity: "grapheme" }) };
+    }
+    let count = 0;
+    for (const _segment of graphemeSegmenter.segmenter.segment(value)) count++;
+    return count;
   }
   // Core targets modern runtimes with Intl.Segmenter. This code-point fallback
   // keeps validation available in older runtimes without splitting surrogates.

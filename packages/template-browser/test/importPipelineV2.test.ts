@@ -92,10 +92,37 @@ await assert.rejects(runTemplatePackageImportPipelineV2({ ...input, sourceId: " 
     packageValue.assets = structuredClone((raw as unknown as TemplatePackageV1).assets);
     const asset = Object.values(packageValue.assets).find(item => item.type === "image")!;
     const png = Uint8Array.from(atob((asset as { dataUrl: string }).dataUrl.split(",")[1]), char => char.charCodeAt(0));
+    const sizeAdvisory = {
+      code: "LARGE_EMBEDDED_ASSET",
+      severity: "warning" as const,
+      message: "Embedded asset is larger than the recommended threshold.",
+      assetId: asset.id,
+      details: { byteSize: png.length, threshold: png.length - 1 },
+    };
+    const unrelatedWarning = {
+      code: "SOURCE_FIELD_PROJECTION_LIMITATION",
+      severity: "warning" as const,
+      message: "Some authored field settings need review.",
+    };
+    packageValue.diagnostics = [sizeAdvisory, unrelatedWarning];
     const zip = zipSync({ "template.json": strToU8(JSON.stringify(packageValue)), "asset.png": png,
       "assets.json": strToU8(JSON.stringify({ version: 1, assets: [{ id: asset.id, type: "image", path: "asset.png", mimeType: "image/png", byteSize: png.length }] })) });
     const result = await runTemplatePackageImportPipelineV2({ ...input, buffer: zip.buffer as ArrayBuffer });
     assert.equal(result.status, "ready"); assert(created > 0);
+    assert(result.parseResult?.validation);
+    for (const diagnostics of [result.importEvidence!.pluginDiagnostics, result.parseResult.validation.pluginDiagnostics]) {
+      assert.deepEqual(diagnostics[0], {
+        ...sizeAdvisory,
+        severity: "info",
+        message: "A source asset exceeds the recommended size and may take longer to load.",
+      });
+      assert.deepEqual(diagnostics[1], unrelatedWarning);
+    }
+    assert.deepEqual(result.package!.diagnostics, packageValue.diagnostics);
+    assert.deepEqual(
+      (result.importEvidence!.loadedSource!.rawTemplateJson as TemplatePackageV1).diagnostics,
+      packageValue.diagnostics,
+    );
     for (const session of sessions) { session.load(result.package); assert.equal(session.getSnapshot().status, "ready"); }
     result.dispose(); result.dispose(); assert.equal(revoked, 0);
     sessions[0].dispose(); assert.equal(revoked, 0);
@@ -113,7 +140,7 @@ console.log("Public V2 ZIP import: evidence, call counts, blocked/errors and ide
  const fixture = await createCompactLifecycleFixture();
  const template = JSON.parse(new TextDecoder().decode(unzipSync(fixture.bytes)['template.json']));
  const {createZipBundleReader,loadTemplatePackageBundleSource} = await import('@sleinity/template-core');
- for (const version of [undefined, null, 61, {}, '', '0.6.0', '0.6.2', '0.6.1 ']) {
+ for (const version of [undefined, null, 61, {}, '', '0.6.0', '0.6.3', '0.6.1 ']) {
    const rawSource = structuredClone(template);
    if (version === undefined) delete rawSource.source.pluginVersion; else rawSource.source.pluginVersion = version;
    const bytes = zipSync({'template.json':strToU8(JSON.stringify(rawSource))});

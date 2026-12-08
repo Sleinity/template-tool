@@ -1,5 +1,5 @@
 export * from "./types";
-export * from "./createCanonicalSceneGraph";
+export { createCanonicalSceneGraph } from "./createCanonicalSceneGraph";
 export * from "./validateCanonicalSceneGraph";
 export * from "./serializeCanonicalSceneGraph";
 export * from "./createSceneEquivalenceReport";

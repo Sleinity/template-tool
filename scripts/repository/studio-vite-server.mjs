@@ -34,3 +34,11 @@ export function createStudioViteServer({
     },
   });
 }
+
+/** Re-enter the same opt-in fidelity app after its internal navigation drops the query. */
+export async function reloadSingleTemplateFidelityPage(page) {
+  const route = new URL(page.url());
+  route.searchParams.set("studio-mode", "single-template-fidelity");
+  if (route.href === page.url()) await page.reload({waitUntil:"domcontentloaded"});
+  else await page.goto(route.href, {waitUntil:"domcontentloaded"});
+}

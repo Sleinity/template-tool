@@ -1,11 +1,13 @@
+import importIcon from "../assets/templ8/import.svg";
+import { Wordmark } from "../workspace/Templ8Workspace";
 import { blockedStorageCause, studioFailureMessage } from "../workspace/storageFailure";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Check, Upload } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { validateTemplatePackageV2, type TemplatePackageV2, type TemplatePackageV1 } from "@sleinity/template-core";
 import type { TemplateReimportPlanV2 } from "@sleinity/template-browser/importer";
 import { useTemplateFieldSessionV2Snapshot, type ReactTemplateFieldSessionV2 } from "@sleinity/template-react";
-import { AppShell, Button, ConnectedList, ConnectedListItem, Input, PageContent, PageFooter, PageHeader, PageWorkspace, Select, SideDrawer } from "../components/ui";
+import { Button, ConnectedList, ConnectedListItem, Input, PageContent, PageFooter, PageHeader, PageWorkspace, Select } from "../components/ui";
 import { FontPreparationStep } from "../components/template-package/fonts/FontPreparationStep";
 import { FamilyFontPreparationPanel } from "../components/template-family/FamilyFontPreparationPanel";
 import type { TemplateFamilyV1, TemplateFieldFamilyV2 } from "@sleinity/template-core/family";
@@ -14,6 +16,7 @@ import { readSetupSourceBatch, SetupSourceOwnership } from "./setupSourceOwnersh
 import { SetupFields, type SetupFieldCorrectionTarget } from "./SetupFields";
 import { DesignThumbnail } from "./DesignThumbnail";
 import { SetupPreview, SetupPreviewPanel } from "./SetupPreview";
+import { groupPackageQualityIssues } from "@sleinity/template-react/inspection";
 import { SetupValidationWorkbench, type SetupIssue } from "./SetupValidationWorkbench";
 import { createSetupQualityReport } from "./setupQualityReport";
 import { createSetupInspection } from "./setupInspection";
@@ -62,6 +65,16 @@ function StudioSetupWizardContent({ onCancel, onSaved, initial, persist, navigat
   const [pendingAdditionAssignments, setPendingAdditionAssignments] = useState<Record<string, Record<string, string>>>({});
   const [matrixDraftPending, setMatrixDraftPending] = useState(false);
   const [familyPreviewOpen, setFamilyPreviewOpen] = useState(false);
+  const previewOpener = useRef<HTMLElement | null>(null);
+  const closePreviewButton = useRef<HTMLButtonElement>(null);
+  const openPreview = () => {
+    previewOpener.current = document.activeElement as HTMLElement;
+    setFamilyPreviewOpen(true);
+  };
+  const closePreview = useCallback(() => {
+    setFamilyPreviewOpen(false);
+    requestAnimationFrame(() => previewOpener.current?.focus());
+  }, []);
   const sessionRef = useRef(session);
   const sourceInput = useRef<HTMLInputElement>(null);
   sessionRef.current = session;
@@ -75,6 +88,17 @@ function StudioSetupWizardContent({ onCancel, onSaved, initial, persist, navigat
   };
   const heading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const [previewHost, setPreviewHost] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!familyPreviewOpen || !previewHost) return;
+    if (previewHost.showPopover) previewHost.showPopover();
+    closePreviewButton.current?.focus();
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); closePreview(); }
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => { document.removeEventListener("keydown", dismiss); };
+  }, [familyPreviewOpen, previewHost, closePreview]);
   const [footerHost, setFooterHost] = useState<HTMLElement | null>(null);
   const [checksComplete, setChecksComplete] = useState(false);
   const lifecycle = useRef(0);
@@ -221,7 +245,7 @@ function StudioSetupWizardContent({ onCancel, onSaved, initial, persist, navigat
       onDragOver={(event) => { event.preventDefault(); if (!pendingBusy && !transitionBusy) { event.dataTransfer.dropEffect = "copy"; setSourceDragActive(true); } }}
       onDragLeave={(event) => { const next = event.relatedTarget; if (!(next instanceof Node) || !event.currentTarget.contains(next)) setSourceDragActive(false); }}
       onDrop={(event) => { event.preventDefault(); setSourceDragActive(false); if (!pendingBusy && !transitionBusy) void addFiles([...event.dataTransfer.files]); }}>
-      <span className="setup-package-dropzone__icon"><Upload size={20} aria-hidden="true" /></span>
+      <span className="setup-package-dropzone__icon"><img src={importIcon} alt=""/></span>
       <strong>Choose ZIP files</strong>
       <span>Or drop exported design ZIP files here</span>
     </button> : null}
@@ -231,7 +255,7 @@ function StudioSetupWizardContent({ onCancel, onSaved, initial, persist, navigat
       meta={<span className="ui-metadata">1 design</span>}
       actions={<Button size="small" variant="secondary" onClick={() => sourceInput.current?.click()}>Add designs</Button>}
     >
-      <ConnectedList label="Included designs" className="studio-single-source"><ConnectedListItem className="studio-single-source__row"><DesignThumbnail packageValue={sources[0].packageValue} /><div className="studio-single-source__identity"><strong>{sources[0].packageValue.name}</strong><span className="ui-metadata">{sources[0].packageValue.canvas.width} × {sources[0].packageValue.canvas.height} · {sources[0].packageValue.editableFields.length} editable fields</span></div><div className="studio-single-source__actions"><Button size="small" variant="quiet" onClick={() => setFamilyPreviewOpen(true)}>Preview</Button><Button size="small" variant="quiet" onClick={() => requestReplace(sources[0].id)}>Replace</Button></div></ConnectedListItem></ConnectedList>
+      <ConnectedList label="Included designs" className="studio-single-source"><ConnectedListItem className="studio-single-source__row"><DesignThumbnail packageValue={sources[0].packageValue} /><div className="studio-single-source__identity"><strong>{sources[0].packageValue.name}</strong><span className="ui-metadata">{sources[0].packageValue.canvas.width} × {sources[0].packageValue.canvas.height} · {sources[0].packageValue.editableFields.length} editable fields</span></div><div className="studio-single-source__actions"><Button size="small" variant="quiet" onClick={openPreview}>Preview</Button><Button size="small" variant="quiet" onClick={() => requestReplace(sources[0].id)}>Replace</Button></div></ConnectedListItem></ConnectedList>
     </SetupSection>}
     {sources.length > 1 && activeFamily ? <section className="studio-family-workspace">
       <FamilySelectionMatrixV2
@@ -243,7 +267,7 @@ function StudioSetupWizardContent({ onCancel, onSaved, initial, persist, navigat
         onSelectVariant={(variantId) => { if (session && "selectVariant" in session) session.selectVariant(variantId); }}
         onPreviewVariant={(variantId) => {
           if (session && "selectVariant" in session) session.selectVariant(variantId);
-          setFamilyPreviewOpen(true);
+          openPreview();
         }}
         onRenameVariant={(variantId, label) => applyFamilyMutation({ type: "rename", variantId, label })}
         onMoveVariant={(variantId, targetIndex) => applyFamilyMutation({ type: "move", variantId, targetIndex })}
@@ -262,50 +286,44 @@ function StudioSetupWizardContent({ onCancel, onSaved, initial, persist, navigat
       />
     </section> : null}
   </section>;
-  return <div aria-busy={transitionBusy || pendingBusy} {...(transitionBusy ? { inert: true } : {})}><fieldset className="studio-transition-controls" disabled={transitionBusy || pendingBusy}><AppShell className="studio-setup" navigation={<div className="setup-navigation">
-    <Button variant="quiet" leadingIcon={<ArrowLeft size={16} />} onClick={leave} disabled={pendingBusy}>Back to Library</Button>
-    <ol className="setup-navigation__steps">{STUDIO_SETUP_STEPS.map((label, index) => <li key={label}>
+  const index = <nav aria-label="Template setup"><h2>Index</h2><ol className="setup-navigation__steps">{STUDIO_SETUP_STEPS.map((label, index) => <li key={label}>
       <button type="button" className="setup-navigation__step" aria-current={step === index ? "step" : undefined}
         aria-label={label}
         disabled={pendingBusy || transitionBusy || matrixDraftPending || (index > 0 && !session)} onClick={() => goStep(index)}>
-        <span className="setup-navigation__number">{index < step && acceptedStepReady[index] ? <Check size={14} aria-label="Completed" /> : index + 1}</span>{label}
+        <span className="setup-navigation__number">{index < step && acceptedStepReady[index] ? <Check size={14} aria-label="Completed" /> : `S${index + 1} –`}</span>{label}
       </button>
     </li>)}</ol>
-  </div>}>
-    <PageWorkspace className="setup-flow"><PageHeader className="setup-header"><div>
-      <h1 ref={heading} tabIndex={-1} className="setup-header__title">{STUDIO_SETUP_STEPS[step]}</h1><p className="ui-page-description">{STEP_GUIDANCE[step]}</p>
+      <div className="studio-wizard-select"><Select label="Current step" value={step} disabled={pendingBusy || transitionBusy || matrixDraftPending} onChange={event => goStep(Number(event.target.value))}>
+        {STUDIO_SETUP_STEPS.map((label, index) => <option key={label} value={index} disabled={index > 0 && !session}>{index + 1} of 5 · {label}</option>)}
+      </Select></div>
+    </nav>;
+  return <div className="mt-shell mt-wizard" aria-busy={transitionBusy || pendingBusy} {...(transitionBusy ? { inert: true } : {})}><Wordmark/>
+    <fieldset className="studio-transition-controls mt-wizard-grid" disabled={transitionBusy || pendingBusy}>
+    <main id="app-main-content" className="mt-wizard-task" inert={familyPreviewOpen || undefined}><PageWorkspace className="setup-flow"><PageHeader className="setup-header"><div>
+      <span className="mt-step-prefix">S{step + 1} – </span><h1 ref={heading} tabIndex={-1} className="setup-header__title">{STUDIO_SETUP_STEPS[step]}</h1><p className="ui-page-description">{STEP_GUIDANCE[step]}</p>
     </div></PageHeader>
     <PageContent className="setup-flow__content" ref={content}>
       {error && <p role="alert">{error}</p>}
-      {session ? <AcceptedSetup footerHost={footerHost} editingExisting={Boolean(initial) && !(initial && !("selectVariant" in initial.session) && "selectVariant" in session)} onChecksComplete={setChecksComplete} session={session} sources={sources} step={step} navigate={goStep} restoreInspection={restoreInspection} epoch={epoch}
+      {session ? <AcceptedSetup previewHost={previewHost} footerHost={footerHost} editingExisting={Boolean(initial) && !(initial && !("selectVariant" in initial.session) && "selectVariant" in session)} onChecksComplete={setChecksComplete} session={session} sources={sources} step={step} navigate={goStep} restoreInspection={restoreInspection} epoch={epoch}
         name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} packagePanel={packagePanel} onFonts={acceptFonts} onAccepted={invalidate}
         onReplace={(source) => "selectVariant" in session && applyFamilyMutation({ type: "replace", variantId: source.id, source })}
         readImportSource={readImportSource} releaseSources={(sources) => importOwners.release(sources)} onSourcesChange={(next) => { setSources(next); importOwners.releaseRemoved(sources, next); }} replaceTargetId={replaceTargetId} onClearReplace={() => setReplaceTargetId(null)} onSaved={saved} persist={persist} promoted={Boolean(initial && !("selectVariant" in initial.session) && "selectVariant" in session)} busy={pendingBusy} setBusy={setBusy} fontBusyChange={setFontBusy} /> : <div className="studio-setup-workspace" data-layout="single"><div className="studio-setup-main">{packagePanel}</div></div>}
     </PageContent>
-    <PageFooter ref={setFooterHost} id="studio-setup-footer" className="setup-flow__footer">{step < 4 && <>
+    <div className="mt-wizard-exit"><Button variant="quiet" leadingIcon={<ArrowLeft size={16}/>} disabled={pendingBusy} onClick={leave}>Back to Library</Button><button className="mt-mobile-preview" disabled={!session} onClick={openPreview}>Preview design</button><span>{initial ? initial.name + " / Settings" : "New template"}</span></div>
+    </PageWorkspace></main>
+    <aside className="mt-wizard-rail"><div className="mt-wizard-preview" ref={setPreviewHost} popover={familyPreviewOpen ? "manual" : undefined} data-expanded={familyPreviewOpen || undefined} role={familyPreviewOpen ? "dialog" : undefined} aria-modal={familyPreviewOpen || undefined} aria-label={familyPreviewOpen ? selectedFamilyVariant?.label ?? sources[0]?.packageValue.name ?? "Design details" : undefined}>{familyPreviewOpen && <button className="mt-preview-close" ref={closePreviewButton} onClick={closePreview}>Close preview</button>}{!session && <><h2>Preview</h2><p>Add a design to preview it here.</p></>}</div>
+    <section className="mt-wizard-index" inert={familyPreviewOpen || undefined}>{index}<PageFooter ref={setFooterHost} id="studio-setup-footer" className="setup-flow__footer">{step < 4 && <>
       <Button variant="secondary" disabled={pendingBusy || step === 0} onClick={() => goStep(step - 1)}>Back</Button>
       <span className="studio-footer-guidance" role="status">{pendingBusy ? "Finish the current operation to continue." : matrixDraftPending ? "Apply or discard the design selection changes to continue." : !session ? "Add a design to continue." : ""}</span><Button disabled={!session || pendingBusy || matrixDraftPending} onClick={() => goStep(step + 1)}>{["Continue to fonts", "Continue to checks", "Continue to fields", "Continue to review"][step]}</Button>
     </>}</PageFooter>
-    </PageWorkspace>
-  </AppShell></fieldset>
-    <SideDrawer
-      open={familyPreviewOpen && Boolean(selectedFamilyVariant || sources[0])}
-      title={selectedFamilyVariant?.label ?? selectedFamilyVariant?.packageValue.name ?? "Design details"}
-      description="Inspect this design before continuing."
-      onClose={() => setFamilyPreviewOpen(false)}
-    >
-      {session && (selectedFamilyVariant || sources[0]) ? <SetupPreview
-        session={session}
-        width={(selectedFamilyVariant?.packageValue ?? sources[0].packageValue).canvas.width}
-        height={(selectedFamilyVariant?.packageValue ?? sources[0].packageValue).canvas.height}
-      /> : null}
-    </SideDrawer>
+    </section></aside></fieldset>
+
   </div>;
 }
 
 type Check = { ready: boolean; reasons: readonly string[]; quality: ReturnType<typeof createSetupQualityReport> };
-function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingExisting, onChecksComplete, restoreInspection, session, sources, step, navigate, epoch, name, description, onNameChange, onDescriptionChange, packagePanel, onFonts, onAccepted, onReplace, onSourcesChange, replaceTargetId, onClearReplace, onSaved, busy, setBusy, fontBusyChange, persist, promoted }: {
-  footerHost: HTMLElement | null; editingExisting: boolean; onChecksComplete(value: boolean): void;
+function AcceptedSetup({ previewHost, readImportSource, releaseSources, footerHost, editingExisting, onChecksComplete, restoreInspection, session, sources, step, navigate, epoch, name, description, onNameChange, onDescriptionChange, packagePanel, onFonts, onAccepted, onReplace, onSourcesChange, replaceTargetId, onClearReplace, onSaved, busy, setBusy, fontBusyChange, persist, promoted }: {
+  previewHost: HTMLElement | null; footerHost: HTMLElement | null; editingExisting: boolean; onChecksComplete(value: boolean): void;
   session: ReactTemplateFieldSessionV2; sources: SetupSource[]; step: number; navigate(step: number): void; epoch: number;
   name: string; description: string; packagePanel: React.ReactNode; onFonts(source: SetupSource, value: TemplatePackageV1): void;
   onNameChange(value: string): void; onDescriptionChange(value: string): void;
@@ -327,7 +345,7 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
   const [saveFailed, setSaveFailed] = useState(false);
   const [saveFailure, setSaveFailure] = useState<unknown>(null);
   const [correctionTarget, setCorrectionTarget] = useState<SetupFieldCorrectionTarget | null>(null);
-  const [fieldMobileView, setFieldMobileView] = useState<"fields" | "preview">("fields");
+
   const correctionKey = useRef(0);
   const operation = useRef(0);
   const reviewSource = useRef<SetupSource | null>(null);
@@ -353,7 +371,9 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
   const sourceValidation = useMemo(() => packageValue ? validateTemplatePackageV2(packageValue) : null, [packageValue]);
   const checkEpoch = `${epoch}:${snapshot.contentState?.revision ?? 0}`;
   const checked = String(checks.epoch) === checkEpoch ? checks.values : {};
-  const warningCount = Object.values(checked).reduce((count, check) => count + (check.quality?.report.issues.filter(issue => issue.severity === "warning").length ?? 0), 0);
+  const warningCount = useMemo(() => groupPackageQualityIssues(
+    Object.values(checked).flatMap(check => check.quality?.report.issues.filter(issue => issue.severity === "warning") ?? [])
+  ).length, [checked]);
   const allReady = sources.every((source) => checked[source.id]?.ready) && snapshot.readiness.exportReady && Boolean(sourceValidation?.valid);
   useEffect(() => { onChecksComplete(sources.every(source => Boolean(checked[source.id])) && allReady); }, [allReady, checks, checkEpoch, sources, onChecksComplete]);
   const fieldEdits = useSetupEditGuard()!;
@@ -421,10 +441,9 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
   };
   useEffect(() => { setNotice(null); }, [step]);
   const layoutMode = step === 2 ? "investigation" : step === 3 ? "configuration" : step === 4 ? "summary" : "single";
-  return <div className="studio-setup-workspace" data-layout={layoutMode} data-fields-mobile-view={step === 3 ? fieldMobileView : undefined}>
-    {step === 4 && <SetupOutcome role="status" title={queue.length ? "Checking designs…" : notice ? "Checks could not finish" : allReady ? `Ready to save${warningCount ? ` · ${warningCount} warnings` : ""}` : "Checks need attention"} tone={queue.length ? "neutral" : allReady ? "ready" : "attention"}
-      actions={!allReady && !queue.length ? <SetupActionGroup><Button variant="secondary" onClick={checkAll} disabled={busy}>Check again</Button><Button variant="quiet" onClick={() => navigate(2)}>Review issues</Button></SetupActionGroup> : undefined}>{notice && <p>{notice}</p>}</SetupOutcome>}
-    {step === 3 && <div className="studio-fields-mobile-switch" aria-label="Fields page view"><Button size="small" variant={fieldMobileView === "fields" ? "primary" : "secondary"} aria-pressed={fieldMobileView === "fields"} onClick={() => setFieldMobileView("fields")}>Settings</Button><Button size="small" variant={fieldMobileView === "preview" ? "primary" : "secondary"} aria-pressed={fieldMobileView === "preview"} onClick={() => setFieldMobileView("preview")}>Preview</Button></div>}
+  return <div className="studio-setup-workspace" data-layout={layoutMode}>
+    {step === 4 && <SetupOutcome role="status" title={queue.length ? "Checking designs…" : notice ? "Checks could not finish" : allReady ? `Ready to save${warningCount ? ` · ${warningCount} warning${warningCount === 1 ? "" : "s"}` : ""}` : "Checks need attention"} tone={queue.length ? "neutral" : allReady ? "ready" : "attention"}
+      actions={!allReady && !queue.length ? <SetupActionGroup><Button variant="secondary" onClick={checkAll} disabled={busy}>Check again</Button></SetupActionGroup> : undefined}>{notice && <p>{notice}</p>}</SetupOutcome>}
     <div className="studio-setup-main" data-fields-region="configuration">
       {error && <SetupNotice tone="blocked">{blockedStorageCause(saveFailure) && <strong>Storage blocked. </strong>}{error}</SetupNotice>}
       <div hidden={step !== 0}>{packagePanel}
@@ -459,9 +478,6 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
         </section> : null}
       </div>
       <section hidden={step !== 1} aria-label="Font preparation" className="studio-setup-stack studio-fonts-page">
-        {step === 1 && packageValue && <div className="studio-font-evidence" aria-hidden="true" inert>
-          <SetupPreview session={session} width={packageValue.canvas.width} height={packageValue.canvas.height} showControls={false} />
-        </div>}
         <SetupOutcome
           title={snapshot.readiness.fonts === "not-required" ? "No fonts required" : snapshot.readiness.fonts === "ready" ? "All required fonts are available" : "Fonts need attention"}
           tone={snapshot.readiness.fonts === "ready" || snapshot.readiness.fonts === "not-required" ? "ready" : "attention"}
@@ -471,7 +487,7 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
           <SavedSourceFonts source={source} onFonts={onFonts} onBusy={fontBusyChange} />
         </div>)}
       </section>
-      {step === 2 && <SetupValidationWorkbench session={session} quality={quality} selectedVariantId={selectedId} checked={checked} checking={queue[0]}
+      {step === 2 && <SetupValidationWorkbench previewHost={previewHost} session={session} quality={quality} selectedVariantId={selectedId} checked={checked} checking={queue[0]}
         family={family?.variants.map((variant) => ({ id: variant.id, label: variantDisplayLabels[variant.id] ?? variant.label ?? variant.packageValue.name }))} onSelectVariant={selectVariant} onInspectVariant={inspectVariant} checkFailure={notice} onCheckAll={checkAll} onCheckCurrent={() => checkVariants([selectedId])} onCancelCheck={cancelCheck}
         onOpenOwner={(issue) => {
           cancelCheck();
@@ -486,6 +502,7 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
       {step === 4 && <section aria-label="Template summary" className="studio-setup-stack studio-review-page">
         <SetupSection>
           <Input label="Template name" value={name} required autoFocus={!name} error={name.trim() ? undefined : "Enter a template name."} disabled={busy} onChange={(event) => onNameChange(event.target.value)} />
+          <Input label="Description (optional)" value={description} disabled={busy} onChange={(event) => onDescriptionChange(event.target.value)} />
 
         </SetupSection>
         <SetupSection title="Readiness summary">
@@ -493,22 +510,22 @@ function AcceptedSetup({ readImportSource, releaseSources, footerHost, editingEx
           <ConnectedListItem className="studio-review-summary__row"><div><h3>Designs</h3><p>{sources.length} {sources.length === 1 ? "design included" : "designs included"}{family?.variantGroups?.length ? ` · ${family.variantGroups.length} ${family.variantGroups.length === 1 ? "selector" : "selectors"}` : ""}</p></div><Button variant="quiet" size="small" onClick={() => navigate(0)}>Edit designs</Button></ConnectedListItem>
           <ConnectedListItem className="studio-review-summary__row"><div><h3>Fields</h3><p>{family?.fields.length ?? packageValue?.editableFields.length ?? 0} editable fields</p></div><Button variant="quiet" size="small" onClick={() => navigate(3)}>Edit field settings</Button></ConnectedListItem>
           <ConnectedListItem className="studio-review-summary__row" tone={snapshot.readiness.fonts === "ready" || snapshot.readiness.fonts === "not-required" ? "neutral" : "attention"}><div><h3>Fonts</h3><p>{snapshot.readiness.fonts === "ready" ? "All required fonts are available" : snapshot.readiness.fonts === "not-required" ? "No font files required" : "Fonts require attention"}</p></div><Button variant="quiet" size="small" onClick={() => navigate(1)}>Review fonts</Button></ConnectedListItem>
-          <ConnectedListItem className="studio-review-summary__row" tone={allReady ? "neutral" : "attention"}><div><h3>Checks</h3><p>{sources.filter(source => Boolean(checked[source.id])).length} of {sources.length} designs checked{allReady ? " · Current" : ""}</p></div><Button variant="quiet" size="small" onClick={() => navigate(2)}>Review checks</Button></ConnectedListItem>
+          <ConnectedListItem className="studio-review-summary__row" tone={allReady ? "neutral" : "attention"}><div><h3>Checks</h3><p>{sources.filter(source => Boolean(checked[source.id])).length} of {sources.length} designs checked{allReady ? " · Current" : ""}</p></div><Button variant="quiet" size="small" onClick={() => navigate(2)}>{warningCount ? "Review warnings" : "Review checks"}</Button></ConnectedListItem>
           </ConnectedList>
 
         </SetupSection>
 
-        {warningCount > 0 && <Button variant="quiet" size="small" onClick={() => navigate(2)}>Review warnings</Button>}
+
         {footerHost && createPortal(<><Button variant="secondary" disabled={busy} onClick={() => navigate(3)}>Back</Button><span className="studio-footer-guidance" role="status">{!name.trim() ? "Enter a template name to save." : queue.length ? "Checking designs…" : !allReady ? "Resolve outstanding issues before saving." : ""}</span><Button disabled={!allReady || !name.trim() || busy || Boolean(queue.length)} onClick={() => void save()}>{busy ? "Saving…" : saveFailed ? "Retry save" : promoted ? "Save as new template" : editingExisting ? "Save changes" : "Save template"}</Button></>, footerHost)}
       </section>}
     </div>
-    {(step === 3 || step === 4) && <SetupPreviewPanel mode={step === 3 ? "workspace" : "summary"}
+    {step !== 2 && previewHost && createPortal(<SetupPreviewPanel mode={step === 3 ? "workspace" : "summary"}
       selector={step === 4 && family ? <Select label="Preview design" value={selectedId} disabled={busy || Boolean(queue.length)} onChange={event => void selectVariant(event.target.value)}>
         {family.variants.map(variant => <option key={variant.id} value={variant.id}>{variantDisplayLabels[variant.id] ?? variant.label ?? variant.id}</option>)}
       </Select> : family ? <p className="ui-metadata">{variantDisplayLabels[selectedId] ?? family.variants.find(variant => variant.id === selectedId)?.label}</p> : undefined}>
       {packageValue && <SetupPreview session={session} width={packageValue.canvas.width} height={packageValue.canvas.height}
         highlightNodeId={step === 3 ? packageValue.editableFields.find(field => field.id === resolvedField)?.binding.nodeId : undefined} />}
-    </SetupPreviewPanel>}
+    </SetupPreviewPanel>, previewHost)}
 
   </div>;
 }

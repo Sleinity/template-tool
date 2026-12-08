@@ -1,0 +1,19 @@
+{
+  "name": "Template package exporter",
+  "id": "1792e81c-119a-4bb8-8e90-c9faeeac881a",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "isTool": true,
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "relaunchButtons": [
+    {
+      "command": "1792e81c-119a-4bb8-8e90-c9faeeac881a",
+      "name": "Template package exporter"
+    }
+  ],
+  "ui": "ui.html"
+}

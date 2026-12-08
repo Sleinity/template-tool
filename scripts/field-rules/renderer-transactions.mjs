@@ -55,7 +55,7 @@ try {
           return session;
         };
       });
-      await page.getByRole("button", { name: "Create output", exact: true }).click();
+      await page.getByRole("button", { name: /^Create output(?: · |$)/ }).click();
       const body = page.getByLabel("Body", { exact: true }); await body.waitFor();
       await page.waitForFunction(() => window.transactionAudit.session?.getSnapshot().readiness.exportReady);
       await page.evaluate(() => { window.transactionAudit.hold = true; });

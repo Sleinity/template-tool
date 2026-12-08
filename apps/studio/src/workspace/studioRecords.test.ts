@@ -3,13 +3,23 @@ import { normalizeTemplatePackageV1ToV2, type TemplatePackageV1 } from "@sleinit
 import { createInMemoryTemplateRecoveryRepository, InMemoryTemplateSessionRepositoryV2, createInMemoryTemplateSessionRepositoryV2Storage } from "@sleinity/template-browser/persistence";
 import { createTemplateSessionV2, createTemplateFieldFamilySessionV2 } from "@sleinity/template-browser/session";
 import { familyFromSources } from "../setup/setupSources";
-import { createStudioRecords, isFamilyRecord, studioLocator } from "./studioRecords";
+import { canDeferStudioRecovery, createStudioRecords, isFamilyRecord, sameStudioRecoveryInput, studioLocator, studioRecoveryInput } from "./studioRecords";
 import { createStudioAutosave } from "./draftAutosave";
 const assert = (condition: unknown, message: string) => { if (!condition) throw new Error(message); };
 const storage = createInMemoryTemplateSessionRepositoryV2Storage();
 const repo = new InMemoryTemplateSessionRepositoryV2(storage);
 const recovery = createInMemoryTemplateRecoveryRepository(storage);
 const records = createStudioRecords(repo, repo, recovery);
+let catalogueReads = 0;
+const countingRepo = new Proxy(repo, { get(target, property) {
+  if (property === "listTemplateSessionsV2") return () => { catalogueReads++; return target.listTemplateSessionsV2(); };
+  if (property === "listTemplateFieldFamiliesV3") return () => { catalogueReads++; return target.listTemplateFieldFamiliesV3(); };
+  const value = Reflect.get(target, property);
+  return typeof value === "function" ? value.bind(target) : value;
+} });
+const countedRecords = createStudioRecords(countingRepo, countingRepo, recovery);
+await countedRecords.list();
+assert(catalogueReads === 2, "An empty Library reads each catalogue once.");
 const pkg = normalizeTemplatePackageV1ToV2(structuredClone(fixture) as unknown as TemplatePackageV1).package!;
 pkg.fontRequirements = [];
 pkg.editableFields = [{ id: "text:title", type: "text", label: "Title", binding: { kind: "text-characters", nodeId: "58:57" }, defaultValue: "Original", configuration: {} }];
@@ -91,7 +101,11 @@ try { await createStudioRecords(interruptedRepo, repo, recovery).migrateRecovery
 assert(storage.templateSessions.has("migration-z"), "Interrupted cleanup retains the old owner until retry");
 const claimed = await recovery.begin({ kind: "single", templateId: migrationTemplate.id }, "resume");
 await recovery.save(claimed.lease, { ...claimed.payload!, name: "Edited after transfer" });
-await records.migrateRecovery();
+catalogueReads = 0;
+await countedRecords.list();
+assert(catalogueReads === 4, "List rereads both catalogues only after migration changed the records.");
+await countedRecords.list();
+assert(catalogueReads === 6, "Subsequent listings reuse the populated catalogues.");
 assert((await recovery.inspect(claimed.lease.key))?.payload.name === "Edited after transfer", "Retry does not overwrite work edited after the interrupted transfer");
 const migrationKey = { kind: "single" as const, templateId: migrationTemplate.id };
 assert((await recovery.inspect(migrationKey))?.payload.id === "migration-z", "Timestamp tie uses greatest record ID");
@@ -108,3 +122,64 @@ assert(statuses[statuses.length - 1] === "Saved", "Final revision alone becomes 
 let fail = true;
 const retry = createStudioAutosave<number>(async () => { if (fail) throw new Error("offline"); }, () => {}, 10000);
 retry.schedule(1); try { await retry.flush(); } catch {} assert(retry.dirty(), "Failed write remains dirty"); fail = false; await retry.flush(); assert(!retry.dirty(), "Retry saves retained edit"); retry.dispose();
+
+const previous = { ...original, studio: { role: "draft" as const, templateId: "prior" } };
+const captured = records.capture(session, original, previous);
+previous.studio.templateId = "changed";
+assert(captured.studio?.templateId === "prior", "Autosave capture detaches the Studio annotation.");
+const attempts: Array<typeof captured> = [];
+const owned = createStudioAutosave<typeof captured>(async (value) => {
+  attempts.push(value);
+  if (attempts.length === 1) throw new Error("retry owned snapshot");
+}, () => {}, 10000);
+owned.scheduleOwned(captured);
+try { await owned.flush(); } catch {}
+await owned.flush();
+assert(attempts.length === 2 && attempts.every(value => value === captured) && !owned.dirty(), "The same invocation-time owned snapshot reaches the writer and Retry without a second clone.");
+owned.dispose();
+
+for (const family of [false, true]) {
+  const editor = family ? createTemplateFieldFamilySessionV2() : createTemplateSessionV2();
+  if ("selectVariant" in editor) editor.load(familyFromSources([pkg, { ...pkg, packageId: pkg.packageId + "-second" }], "Recovery Family"));
+  else editor.load(pkg);
+  const accepted = () => {
+    const input = studioRecoveryInput(editor.getSnapshot());
+    if (!input) throw new Error("Missing accepted recovery input.");
+    return input;
+  };
+  const before = accepted();
+  const field = editor.getFieldControllers()[0];
+  if (field.type !== "text") throw new Error("Recovery fixture needs a text field.");
+  field.setValue("First");
+  const first = accepted();
+  assert(canDeferStudioRecovery(before, first) && !sameStudioRecoveryInput(before, first), "Ordinary edits can queue the accepted immutable snapshot.");
+  const prepare = records.prepareCapture(first, { name: "Invocation name" });
+  field.setValue("Later");
+  assert(prepare().contentState.values[field.id]?.value === "First", "Deferred materialization does not read the current session.");
+  assert(canDeferStudioRecovery(first, accepted()), "Further content edits remain eligible.");
+  assert(!canDeferStudioRecovery(first, { ...first, sessionAssets: { ...first.sessionAssets } }), "Asset dictionary changes stay eager.");
+  if ("selectVariant" in editor) {
+    editor.selectVariant(editor.getSnapshot().family!.variants[1].id);
+    assert(!canDeferStudioRecovery(first, accepted()), "Selecting another design stays eager.");
+  }
+  editor.dispose();
+}
+
+let prepares = 0;
+const writesForPrepared: string[] = [];
+const prepared = createStudioAutosave<string>(async value => {
+  writesForPrepared.push(value);
+  if (writesForPrepared.length === 1) throw new Error("Retry prepared value");
+}, () => {}, 10000);
+const queue = (value: string) => prepared.schedulePrepared(() => { prepares++; return value; });
+queue("First draft");
+queue("Latest before save");
+assert(prepares === 0 && prepared.dirty(), "Pending revisions remain dirty without preparing any superseded records.");
+try { await prepared.flush(); } catch {}
+assert(prepares === 1 && prepared.dirty(), "An attempted write prepares once and retains its record on failure.");
+await prepared.flush();
+assert(prepares === 1 && writesForPrepared.join("|") === "Latest before save|Latest before save", "Retry reuses the exact prepared value.");
+queue("Abandoned after lease loss");
+prepared.dispose();
+await prepared.flush();
+assert(prepares === 1, "Disposing a queued capture never creates its record.");

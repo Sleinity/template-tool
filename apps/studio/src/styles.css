@@ -343,7 +343,7 @@ select {
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-workspace);
-  background: var(--color-surface-primary);
+  background: var(--color-surface-app);
 }
 
 .app-shell__navigation {
@@ -373,7 +373,7 @@ select {
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
-  background: var(--color-surface-primary);
+  background: var(--color-surface-app);
 }
 
 .app-shell__skip-link {
@@ -1775,11 +1775,6 @@ select {
   background: var(--color-status-blocked-bg);
 }
 
-.ui-connected-list__item[data-selected="true"] {
-  background: var(--color-surface-interactive);
-  box-shadow: inset 3px 0 0 var(--color-border-strong);
-}
-
 .ui-connected-list__row {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) max-content var(--control-height-sm);
@@ -2788,7 +2783,7 @@ select {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-surface-primary);
+  background: var(--color-surface-app);
   color: var(--color-text-primary);
 }
 
@@ -3496,7 +3491,6 @@ select {
 
 .family-config-list > .family-config-list__row[data-selected="true"] {
   background: var(--color-surface-secondary);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
 .family-field-card--attention {
@@ -3506,7 +3500,7 @@ select {
 .family-field-card[data-selected="true"],
 .family-rule-card[data-selected="true"] {
   border-color: var(--color-border-strong);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-focus-ring) 18%, transparent);
+  background: var(--color-surface-interactive);
 }
 
 .family-field-card__summary {
@@ -4036,7 +4030,7 @@ select {
 }
 
 .package-quality-readiness[data-active="true"] {
-  border-bottom-color: var(--color-border-strong);
+  background: var(--color-surface-interactive);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
 }

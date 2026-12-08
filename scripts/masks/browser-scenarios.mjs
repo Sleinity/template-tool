@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browserStructure, launchBrowser, waitForCurrentReadiness } from "../fidelity/browser.mjs";
 import { loadManifest, parseArguments, repoRoot, stableStringify, verifyFixture } from "../fidelity/core.mjs";
-import { createStudioViteServer } from "../repository/studio-vite-server.mjs";
+import { createStudioViteServer, reloadSingleTemplateFidelityPage } from "../repository/studio-vite-server.mjs";
 import { applyCompatibilityFontFallbacks } from "../repository/studio-font-harness.mjs";
 
 const args = parseArguments(process.argv.slice(2));
@@ -85,7 +85,7 @@ try {
     runtimeFigmaRequests += 1;
     await route.abort("blockedbyclient");
   });
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await reloadSingleTemplateFidelityPage(page);
   await page.getByTestId("package-editor-panel").waitFor();
   const restored = await state("restored-with-figma-blocked");
   const identityFields = ["relationshipId", "maskRevision", "maskSourceId", "maskType", "capability", "renderStrategy", "clipInsets"];

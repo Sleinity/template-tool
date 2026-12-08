@@ -576,15 +576,16 @@ function buildNodeStyle(
     node.children.length > 0;
   const rawHorizontalLimits = resolvePackageAxisLimits(node, "horizontal");
   const rawVerticalLimits = resolvePackageAxisLimits(node, "vertical");
+  const canonicalGeometryLimits = packageValue.source?.type === "figma" && (packageValue.source.pluginVersion === "0.6.2-rc.2" || packageValue.source.pluginVersion === "0.6.2");
   const horizontalLimits = {
     ...rawHorizontalLimits,
-    min: resolvedLayout?.horizontal.min ?? rawHorizontalLimits.min,
-    max: resolvedLayout?.horizontal.max ?? rawHorizontalLimits.max,
+    min: canonicalGeometryLimits ? node.sizing.horizontal.min ?? undefined : resolvedLayout?.horizontal.min ?? rawHorizontalLimits.min,
+    max: canonicalGeometryLimits ? node.sizing.horizontal.max ?? undefined : resolvedLayout?.horizontal.max ?? rawHorizontalLimits.max,
   };
   const verticalLimits = {
     ...rawVerticalLimits,
-    min: resolvedLayout?.vertical.min ?? rawVerticalLimits.min,
-    max: resolvedLayout?.vertical.max ?? rawVerticalLimits.max,
+    min: canonicalGeometryLimits ? node.sizing.vertical.min ?? undefined : resolvedLayout?.vertical.min ?? rawVerticalLimits.min,
+    max: canonicalGeometryLimits ? node.sizing.vertical.max ?? undefined : resolvedLayout?.vertical.max ?? rawVerticalLimits.max,
   };
   const applyLiveLimits = renderMode === "editor";
   const layoutGaps = resolvePackageLayoutGaps(node, renderMode);
@@ -1196,6 +1197,29 @@ type TextGeometryMeasurement = Omit<
   "nodeId" | "revision" | "publicationGeneration"
 > & { paintOffsetY: number; measurementKey: string; isPublicationValidated: (key: TextMeasurementPublicationIdentity) => boolean };
 
+// Construct guards outside the sampling effects. Capturing an effect's scope
+// here also retains its previous sample, observers and temporary DOM geometry.
+function guardedGeometrySample(
+  value: Omit<TextGeometryMeasurement, "isPublicationValidated">,
+  validated: RefObject<TextMeasurementPublicationIdentity | null>,
+  cache: RefObject<{ value: TextGeometryMeasurement } | null>,
+): TextGeometryMeasurement {
+  const sample: TextGeometryMeasurement = {
+    ...value,
+    isPublicationValidated: key => validated.current === key && cache.current?.value === sample,
+  };
+  return sample;
+}
+
+function linePublicationGuard(
+  measurementKey: string,
+  validated: RefObject<TextMeasurementPublicationIdentity | null>,
+  cache: RefObject<{ value: { measurementKey: string } } | null>,
+) {
+  return (key: TextMeasurementPublicationIdentity) =>
+    validated.current === key && cache.current?.value.measurementKey === measurementKey;
+}
+
 function normalizedFontFamily(value: string): string {
   return value.trim().replace(/^['"]|['"]$/g, "").toLowerCase();
 }
@@ -1473,9 +1497,8 @@ function useIntrinsicTextGeometry(
         ? baseline + (lineCount - 1) * lineHeightPx + glyphMetrics.actualBoundingBoxDescent
         : null;
       const semanticBoxWidth = element.clientWidth || intrinsicWidth;
-      const next: TextGeometryMeasurement = {
+      const next = guardedGeometrySample({
         measurementKey,
-        isPublicationValidated: key => publicationValidation.current === key && cached.current?.value === next,
         width: intrinsicWidth,
         height: nextHeight,
         lineCount,
@@ -1517,7 +1540,7 @@ function useIntrinsicTextGeometry(
           ? "canvas-and-dom-calibration"
           : "range-line-box",
         paintOffsetY: glyphOrigin?.translationY ?? 0,
-      };
+      }, publicationValidation, cached);
       const current = cached.current?.value;
       const value = current &&
         current.measurementKey === next.measurementKey &&
@@ -1707,7 +1730,7 @@ function useRenderedTextLineObservation(
               )
             ? "fallback"
             : "unavailable";
-      const next = { lineCount, fontState, measurementKey, isPublicationValidated: (key: TextMeasurementPublicationIdentity) => publicationValidation.current === key && cached.current?.value.measurementKey === measurementKey };
+      const next = { lineCount, fontState, measurementKey, isPublicationValidated: linePublicationGuard(measurementKey, publicationValidation, cached) };
       publicationValidation.current = publicationKey;
       cached.current = { value: next, inputs: readMountedTextMeasurementInputs(box, paint) };
       setObservation((current) =>

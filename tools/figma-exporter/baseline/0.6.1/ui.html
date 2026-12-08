@@ -1,0 +1,1509 @@
+<!doctype html>
+<html>
+<head>
+  <script>
+    try {
+      window.localStorage.getItem('x')
+    } catch (e) {
+      const store = new Map()
+      const shim = {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)) },
+        removeItem: (k) => { store.delete(k) },
+        clear: () => { store.clear() },
+        key: (i) => Array.from(store.keys())[i] ?? null,
+        get length() { return store.size },
+      }
+      Object.defineProperty(window, 'localStorage', { value: shim, configurable: true })
+    }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--figma-color-bg); color: var(--figma-color-text); }
+
+    #plugin-root {
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-family, 'Inter', sans-serif);
+    }
+
+    /* ── Frame strip ──────────────────────────────────────── */
+    .frame-strip-empty {
+      padding: 20px 24px;
+      font-size: 11px; color: var(--figma-color-text-secondary);
+      border-bottom: 1px solid var(--figma-color-border);
+    }
+    .frame-strip {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--figma-color-border);
+    }
+    .frame-name {
+      font-size: 12px; font-weight: 600; color: var(--figma-color-text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .frame-meta {
+      font-size: 10px; color: var(--figma-color-text-secondary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* ── Output section ──────────────────────────────────── */
+    .output-section { padding: 20px 24px; }
+    .output-section + .output-section { padding-top: 0; }
+    .sec-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--figma-color-text-secondary);
+      margin-bottom: 12px;
+    }
+    .output-card {
+      border: 1px solid var(--figma-color-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* ── Status pills ─────────────────────────────────────── */
+    .spill {
+      display: inline-flex; align-items: center;
+      font-size: 10px; font-weight: 600;
+      border-radius: 999px; padding: 4px 12px; flex-shrink: 0;
+    }
+    .spill-ready { color: #14ae5c; background: rgba(20,174,92,.1); }
+    .spill-exact { color: #0d99ff; background: rgba(13,153,255,.1); }
+    .spill-none  {
+      color: var(--figma-color-text-secondary);
+      background: var(--figma-color-bg-secondary);
+      border: 1px solid var(--figma-color-border);
+    }
+    .spill-warn  { color: #e8a317; background: rgba(232,163,23,.1); }
+    .spill-error { color: #f24822; background: rgba(242,72,34,.1); }
+
+    /* ── Output rows ─────────────────────────────────────── */
+    .output-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; min-height: 60px;
+      cursor: pointer; user-select: none;
+    }
+    .output-row:hover { background: var(--figma-color-bg-secondary); }
+    .output-row + .output-preview,
+    .output-preview.open + .output-row,
+    .output-row + .output-row,
+    .output-row + .advanced-section { border-top: 1px solid var(--figma-color-border); }
+    .output-label {
+      font-size: 11px; font-weight: 500; flex: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .output-sublabel {
+      font-size: 10px; color: var(--figma-color-text-secondary);
+      margin-top: 1px;
+    }
+    .output-label-wrap { flex: 1; min-width: 0; }
+    .chevron {
+      width: 16px; height: 16px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--figma-color-text-tertiary, var(--figma-color-text-secondary));
+      transition: transform 0.15s ease;
+    }
+    .chevron svg { display: block; }
+    .chevron.open { transform: rotate(90deg); }
+
+    /* ── Expanded package details ─────────────────────────── */
+    .output-preview { display: none; border-top: 1px solid var(--figma-color-border); }
+    .output-preview.open { display: block; }
+
+    .pkg-section {
+      padding: 16px 20px;
+      border-top: 1px solid var(--figma-color-border);
+    }
+    .pkg-section:first-child { border-top: none; }
+    .pkg-section-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+      color: var(--figma-color-text-secondary);
+      margin-bottom: 10px;
+    }
+
+    /* Package summary rows */
+    .pkg-summary-rows { display: flex; flex-direction: column; gap: 4px; }
+    .pkg-summary-row { display: flex; gap: 8px; align-items: baseline; font-size: 11px; line-height: 1.5; }
+    .pkg-summary-key { color: var(--figma-color-text-secondary); min-width: 110px; flex-shrink: 0; }
+    .pkg-summary-val { color: var(--figma-color-text); font-weight: 500; }
+
+    /* Diagnostics counts line */
+    .diag-counts-line {
+      font-size: 11px; line-height: 1.6;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    }
+    .diag-count-sep { color: var(--figma-color-text-secondary); }
+
+    /* Notes listing */
+    .notes-list { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+    .notes-node-block { }
+    .notes-node-name {
+      font-size: 11px; font-weight: 600; color: var(--figma-color-text);
+      margin-bottom: 2px;
+    }
+    .notes-node-id {
+      font-family: 'Courier New', Courier, monospace; font-size: 9px;
+      color: var(--figma-color-text-secondary); margin-bottom: 6px;
+      display: block;
+    }
+    .notes-item {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 5px 0;
+      border-top: 1px solid var(--figma-color-border);
+      font-size: 11px;
+    }
+    .notes-item-icon { flex-shrink: 0; margin-top: 1px; display: flex; }
+    .notes-item-body { flex: 1; min-width: 0; }
+    .notes-item-msg { color: var(--figma-color-text); line-height: 1.4; display: block; }
+    .notes-item-meta {
+      font-family: 'Courier New', Courier, monospace; font-size: 9px;
+      color: var(--figma-color-text-secondary); margin-top: 3px;
+      display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Code preview */
+    .code-preview {
+      display: block; width: 100%;
+      padding: 14px 16px;
+      font-family: 'Courier New', Courier, monospace; font-size: 10px; line-height: 1.5;
+      color: var(--figma-color-text); background: var(--figma-color-bg-secondary);
+      border: 1px solid var(--figma-color-border); border-radius: 6px;
+      resize: vertical; height: 130px; min-height: 60px;
+    }
+
+    /* ── Advanced section ─────────────────────────────────── */
+    .advanced-section { border-top: 1px solid var(--figma-color-border); }
+    .advanced-toggle-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px; cursor: pointer; user-select: none;
+    }
+    .advanced-toggle-row:hover { background: var(--figma-color-bg-secondary); }
+    .advanced-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--figma-color-text-secondary); flex: 1;
+    }
+    .advanced-content { display: none; }
+    .advanced-content.open { display: block; }
+    .advanced-content .output-row { border-top: 1px solid var(--figma-color-border); }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    .footer-bar { border-top: 1px solid var(--figma-color-border); background: var(--figma-color-bg); }
+    .footer-inner {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 24px; min-height: 72px;
+    }
+    .footer-status {
+      font-size: 11px; color: var(--figma-color-text-secondary);
+      flex: 1; min-width: 0;
+    }
+    .btn-footer {
+      font-family: var(--font-family, 'Inter', sans-serif); font-size: 12px; font-weight: 600;
+      background: var(--figma-color-bg-brand, #0d99ff); color: #fff;
+      border: none; border-radius: 14px;
+      min-height: 48px; padding: 0 20px;
+      cursor: pointer; white-space: nowrap;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-footer:disabled { opacity: .38; cursor: not-allowed; }
+    .btn-footer:not(:disabled):hover { filter: brightness(1.08); }
+    .btn-footer.copied { background: #14ae5c; }
+
+    /* ── Copy JSON secondary button ──────────────────────── */
+    .btn-copy-secondary {
+      font-family: var(--font-family, 'Inter', sans-serif);
+      font-size: 11px; font-weight: 600;
+      background: transparent;
+      color: var(--figma-color-text-secondary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 6px 14px;
+      margin-top: 10px;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .btn-copy-secondary:hover { background: var(--figma-color-bg-secondary); }
+    .btn-copy-secondary.copied { color: #14ae5c; border-color: #14ae5c; }
+
+    /* ── Severity colours ─────────────────────────────────── */
+    .sev-error   { color: #f24822; }
+    .sev-warning { color: #e8a317; }
+    .sev-note    { color: #0d99ff; }
+    .sev-ok      { color: #14ae5c; }
+
+    .hidden { display: none !important; }
+
+    /* ── Motion / MCP paste area ────────────────────────── */
+    .motion-auto-note {
+      font-size: 11px; line-height: 1.5;
+      padding: 8px 10px; border-radius: 4px; margin-bottom: 8px;
+    }
+    .motion-auto-note-ok {
+      color: #14ae5c;
+      background: rgba(20,174,92,.08);
+      border: 1px solid rgba(20,174,92,.22);
+    }
+    .motion-auto-note-warn {
+      color: #e8a317;
+      background: rgba(232,163,23,.08);
+      border: 1px solid rgba(232,163,23,.22);
+    }
+    .motion-instructions {
+      font-size: 11px; color: var(--figma-color-text-secondary);
+      line-height: 1.5; margin-bottom: 8px;
+    }
+    .motion-path {
+      font-family: 'Courier New', Courier, monospace; font-size: 10px;
+      background: var(--figma-color-bg-secondary);
+      padding: 1px 4px; border-radius: 3px;
+      border: 1px solid var(--figma-color-border);
+    }
+    .btn-clear-field {
+      font-family: var(--font-family, 'Inter', sans-serif);
+      font-size: 10px; font-weight: 500;
+      background: transparent;
+      color: var(--figma-color-text-secondary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 4px;
+      padding: 3px 10px;
+      cursor: pointer;
+    }
+    .btn-clear-field:hover { background: var(--figma-color-bg-secondary); }
+  </style>
+</head>
+<body>
+  <div id="plugin-root">
+
+    <!-- ── SELECTED FRAME STRIP ──────────────────────────── -->
+    <div id="frame-empty" class="frame-strip-empty">Select a frame to begin.</div>
+    <div id="frame-filled" class="frame-strip hidden">
+      <div id="frame-name" class="frame-name"></div>
+      <div id="frame-meta" class="frame-meta"></div>
+    </div>
+
+    <!-- ── INPUT ─────────────────────────────────────────── -->
+    <div class="output-section">
+      <div class="sec-label">Input</div>
+      <div class="output-card">
+
+        <!-- Template Package JSON row -->
+        <div class="output-row" id="row-package" role="button" tabindex="0" aria-expanded="false">
+          <div class="output-label-wrap">
+            <div class="output-label">Template Package JSON</div>
+            <div class="output-sublabel">Base template structure</div>
+          </div>
+          <span class="spill spill-none" id="pkg-pill">Not generated</span>
+          <span class="chevron" id="chevron-package" aria-hidden="true">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none">
+              <path d="M1 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+
+        <!-- Expanded package details -->
+        <div class="output-preview" id="preview-package">
+
+          <!-- Package summary -->
+          <div class="pkg-section">
+            <div class="pkg-section-label">Package summary</div>
+            <div id="pkg-summary-rows" class="pkg-summary-rows"></div>
+          </div>
+
+          <!-- Diagnostics -->
+          <div class="pkg-section">
+            <div class="pkg-section-label">Diagnostics</div>
+            <div id="pkg-diag-counts" class="diag-counts-line"></div>
+            <div id="pkg-notes-list" class="notes-list hidden"></div>
+          </div>
+
+          <!-- JSON preview -->
+          <div class="pkg-section">
+            <div class="pkg-section-label">JSON preview</div>
+            <textarea id="package-output" class="code-preview" readonly spellcheck="false"></textarea>
+            <button class="btn-copy-secondary" id="btn-copy-json">Copy JSON</button>
+          </div>
+
+        </div>
+
+        <!-- Motion JSON row -->
+        <div class="output-row" id="row-motion-input" role="button" tabindex="0" aria-expanded="false">
+          <div class="output-label-wrap">
+            <div class="output-label">Motion JSON</div>
+            <div class="output-sublabel" id="motion-input-sublabel">Add animation data</div>
+          </div>
+          <span class="spill spill-none" id="motion-input-pill">Optional</span>
+          <span class="chevron" id="chevron-motion-input" aria-hidden="true">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none">
+              <path d="M1 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+
+        <!-- Expanded motion paste area -->
+        <div class="output-preview" id="preview-motion-input">
+          <div class="pkg-section">
+            <div class="pkg-section-label">Dev Mode Motion JSON</div>
+            <div id="motion-auto-note" class="motion-auto-note hidden"></div>
+            <div id="motion-instructions" class="motion-instructions">Paste Motion JSON from <span class="motion-path">Dev Mode → Motion → Code → JSON</span> to include animation data in the ZIP.</div>
+            <textarea id="motion-paste-input" class="code-preview" placeholder="Paste Dev Mode Motion JSON here…" style="height:80px;min-height:60px;"></textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+              <button id="btn-clear-motion" class="btn-clear-field">Clear Motion JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Figma MCP Link row -->
+        <div class="output-row" id="row-mcp-input" role="button" tabindex="0" aria-expanded="false">
+          <div class="output-label-wrap">
+            <div class="output-label">Figma MCP Link</div>
+            <div class="output-sublabel" id="mcp-input-sublabel">Add Figma link for ZIP enrichment</div>
+          </div>
+          <span class="spill spill-none" id="mcp-input-pill">Optional</span>
+          <span class="chevron" id="chevron-mcp-input" aria-hidden="true">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none">
+              <path d="M1 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+
+        <!-- Expanded MCP paste area -->
+        <div class="output-preview" id="preview-mcp-input">
+          <div class="pkg-section">
+            <div class="pkg-section-label">Figma MCP Link</div>
+            <div class="motion-instructions">Paste the MCP prompt copied from Figma Dev Mode. The plugin will extract the Figma link and include it in the ZIP for later enrichment.</div>
+            <textarea id="mcp-paste-input" class="code-preview" placeholder="Implement this design from Figma.&#10;@https://www.figma.com/design/..." style="height:80px;min-height:60px;"></textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+              <button id="btn-clear-mcp" class="btn-clear-field">Clear MCP link</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced output (hidden until motion data exists) -->
+        <div class="advanced-section hidden" id="advanced-section">
+          <div class="advanced-toggle-row" id="row-advanced" role="button" tabindex="0" aria-expanded="false">
+            <span class="advanced-label">Advanced output</span>
+            <span class="chevron" id="chevron-advanced" aria-hidden="true">
+              <svg width="6" height="10" viewBox="0 0 6 10" fill="none">
+                <path d="M1 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+          <div class="advanced-content" id="advanced-content">
+            <div class="output-row" id="row-motion" role="button" tabindex="0" aria-expanded="false">
+              <span class="output-label">Figma Motion JSON</span>
+              <span class="spill spill-none" id="motion-pill">Empty</span>
+              <span class="chevron" id="chevron-motion" aria-hidden="true">
+                <svg width="6" height="10" viewBox="0 0 6 10" fill="none">
+                  <path d="M1 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+            <div class="output-preview" id="preview-motion">
+              <div class="pkg-section">
+                <textarea id="motion-output" class="code-preview" readonly spellcheck="false"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── OUTPUT ─────────────────────────────────────────── -->
+    <div class="output-section">
+      <div class="sec-label">Output</div>
+      <div class="output-card">
+
+        <!-- ZIP Package row -->
+        <div class="output-row" id="row-zip" role="button" tabindex="0" aria-expanded="false">
+          <div class="output-label-wrap">
+            <div class="output-label">ZIP Package</div>
+            <div class="output-sublabel" id="zip-sublabel">Bundle template, assets, motion, MCP and preview</div>
+          </div>
+          <span class="spill spill-none" id="zip-pill">Not exported</span>
+          <span class="chevron" id="chevron-zip" aria-hidden="true">
+            <svg width="6" height="10" viewBox="0 0 6 10" fill="none">
+              <path d="M1 1l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+
+        <!-- Expanded ZIP details -->
+        <div class="output-preview" id="preview-zip">
+
+          <!-- ZIP summary -->
+          <div class="pkg-section">
+            <div class="pkg-section-label">Export summary</div>
+            <div id="zip-summary-rows" class="pkg-summary-rows"></div>
+          </div>
+
+          <!-- ZIP notes (positive / informational) -->
+          <div class="pkg-section hidden" id="zip-notes-section">
+            <div class="pkg-section-label">Notes</div>
+            <div id="zip-notes-list" class="notes-list"></div>
+          </div>
+
+          <!-- ZIP warnings (actual problems only) -->
+          <div class="pkg-section hidden" id="zip-warnings-section">
+            <div class="pkg-section-label">Warnings</div>
+            <div id="zip-warnings-list" class="notes-list"></div>
+          </div>
+
+          <!-- ZIP file listing -->
+          <div class="pkg-section">
+            <div class="pkg-section-label">Files in ZIP</div>
+            <div id="zip-files-list" class="pkg-summary-rows"></div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── FOOTER ─────────────────────────────────────────── -->
+    <div class="footer-bar">
+      <div class="footer-inner">
+        <span id="footer-status" class="footer-status">Select a frame to begin.</span>
+        <button class="btn-footer" id="primary-btn" disabled>Generate ZIP</button>
+      </div>
+      <div id="version-label" style="text-align:center;font-size:9px;color:var(--figma-color-text-tertiary,var(--figma-color-text-secondary));padding:0 24px 10px;opacity:0.7;"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // ── ZIP builder (Store mode, no compression) ───────────────────────────
+    ;(function() {
+      var CRC_TABLE = (function() {
+        var t = new Uint32Array(256)
+        for (var i = 0; i < 256; i++) {
+          var c = i
+          for (var j = 0; j < 8; j++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1)
+          t[i] = c
+        }
+        return t
+      })()
+
+      function crc32(data) {
+        var crc = 0xFFFFFFFF
+        for (var i = 0; i < data.length; i++) crc = CRC_TABLE[(crc ^ data[i]) & 0xFF] ^ (crc >>> 8)
+        return (crc ^ 0xFFFFFFFF) >>> 0
+      }
+
+      function w32(v, a, o) { a[o]=v&255; a[o+1]=(v>>>8)&255; a[o+2]=(v>>>16)&255; a[o+3]=(v>>>24)&255 }
+      function w16(v, a, o) { a[o]=v&255; a[o+1]=(v>>>8)&255 }
+
+      function encName(s) {
+        if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s)
+        var b = new Uint8Array(s.length)
+        for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xFF
+        return b
+      }
+
+      window.buildZip = function(entries) {
+        var locals = [], cds = [], off = 0
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i]
+          var nb = encName(e.path), d = e.data, nl = nb.length
+          var crc = crc32(d), sz = d.length
+
+          var lfh = new Uint8Array(30 + nl)
+          lfh[0]=0x50;lfh[1]=0x4B;lfh[2]=0x03;lfh[3]=0x04
+          w16(20,lfh,4); w16(0,lfh,6); w16(0,lfh,8); w16(0,lfh,10); w16(0,lfh,12)
+          w32(crc,lfh,14); w32(sz,lfh,18); w32(sz,lfh,22); w16(nl,lfh,26); w16(0,lfh,28)
+          lfh.set(nb, 30)
+
+          var cdh = new Uint8Array(46 + nl)
+          cdh[0]=0x50;cdh[1]=0x4B;cdh[2]=0x01;cdh[3]=0x02
+          w16(0x031E,cdh,4); w16(20,cdh,6); w16(0,cdh,8); w16(0,cdh,10); w16(0,cdh,12); w16(0,cdh,14)
+          w32(crc,cdh,16); w32(sz,cdh,20); w32(sz,cdh,24); w16(nl,cdh,28); w16(0,cdh,30)
+          w16(0,cdh,32); w16(0,cdh,34); w16(0,cdh,36); w32(0,cdh,38); w32(off,cdh,42)
+          cdh.set(nb, 46)
+
+          locals.push(lfh, d); cds.push(cdh)
+          off += lfh.length + sz
+        }
+
+        var cdOff = off
+        var cdSz = cds.reduce(function(s,h){return s+h.length},0)
+        var eocd = new Uint8Array(22)
+        eocd[0]=0x50;eocd[1]=0x4B;eocd[2]=0x05;eocd[3]=0x06
+        w16(0,eocd,4); w16(0,eocd,6); w16(entries.length,eocd,8); w16(entries.length,eocd,10)
+        w32(cdSz,eocd,12); w32(cdOff,eocd,16); w16(0,eocd,20)
+
+        var total = off + cdSz + 22, out = new Uint8Array(total), pos = 0
+        for (var j = 0; j < locals.length; j++) { out.set(locals[j], pos); pos += locals[j].length }
+        for (var k = 0; k < cds.length; k++) { out.set(cds[k], pos); pos += cds[k].length }
+        out.set(eocd, pos)
+        return out
+      }
+
+      window.b64ToU8 = function(b64) {
+        var bin = atob(b64), out = new Uint8Array(bin.length)
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+        return out
+      }
+
+      window.strToU8 = function(s) {
+        if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s)
+        var b = new Uint8Array(s.length)
+        for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xFF
+        return b
+      }
+    })()
+
+    // ── SVG icon snippets ──────────────────────────────────
+    var ICON_ERROR   = '<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M4.634 1.25a1 1 0 0 1 1.732 0l3.634 6.5A1 1 0 0 1 9.134 9.25H1.866A1 1 0 0 1 .999 7.75L4.634 1.25Z" stroke="currentColor" stroke-width="1.1"/><line x1="5.5" y1="4.5" x2="5.5" y2="6.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="5.5" cy="7.5" r="0.55" fill="currentColor"/></svg>'
+    var ICON_WARNING = ICON_ERROR
+    var ICON_NOTE    = '<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.1"/><line x1="5.5" y1="5" x2="5.5" y2="7.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="5.5" cy="3.5" r="0.55" fill="currentColor"/></svg>'
+
+    // ── State ─────────────────────────────────────────────
+    var generateEnabled = false
+    var zipEnabled = false
+    var exportData = null
+    var zipExportData = null
+    var pluginVersion = ''
+    // Package state: 'idle' | 'generating' | 'ready' | 'failed' | 'exporting'
+    var packageState = 'idle'
+    var currentFrameId = null
+    var pkgOpen = false
+    var zipOpen = false
+    var motionInputOpen = false
+    var mcpInputOpen = false
+    var motionOpen = false
+    var advancedOpen = false
+    var hasAutoMotion = false
+    var hydratedFrameId = null
+    var saveQueue = null
+    var saveTimer = 0
+
+    // ── Filename helpers ───────────────────────────────────
+    function toSafeFilename(name) {
+      if (!name || typeof name !== 'string') return ''
+      return name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/-{2,}/g, '-')
+        .replace(/^-+|-+$/g, '')
+    }
+
+    function buildJsonFilename(name) {
+      var safe = toSafeFilename(name)
+      return safe ? 'template-package-' + safe + '.json' : 'template-package.json'
+    }
+
+    function buildZipFilename(name, version) {
+      var safe = toSafeFilename(name)
+      var vSuffix = version ? '-v' + version : ''
+      return safe ? 'template-package-' + safe + vSuffix + '.zip' : 'template-package' + vSuffix + '.zip'
+    }
+
+    // ── Download helpers ───────────────────────────────────
+    function downloadJson(jsonStr, name) {
+      var blob = new Blob([jsonStr], { type: 'application/json' })
+      var url = URL.createObjectURL(blob)
+      var a = document.createElement('a')
+      a.href = url; a.download = buildJsonFilename(name)
+      document.body.appendChild(a); a.click(); document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    }
+
+    function downloadZip(bytes, name, version) {
+      var blob = new Blob([bytes], { type: 'application/zip' })
+      var url = URL.createObjectURL(blob)
+      var a = document.createElement('a')
+      a.href = url; a.download = buildZipFilename(name, version)
+      document.body.appendChild(a); a.click(); document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    }
+
+    // ── MCP URL validation (client-side preview) ───────────
+    function validateMcpPaste(text) {
+      if (!text || !text.trim()) return { state: 'empty' }
+      var urlMatch = /https?:\/\/(?:www\.)?figma\.com\/design\/[^\s]*/i.exec(text)
+      if (!urlMatch) return { state: 'invalid' }
+      var url = urlMatch[0].replace(/[.,;!?)\]>]+$/, '')
+      var hasNodeId = /[?&]node-id=[0-9]+-[0-9]+/.test(url)
+      return { state: 'valid', hasNodeId: hasNodeId }
+    }
+
+    // ── Motion JSON validity check ─────────────────────────
+    function getPastedMotionState() {
+      var text = (document.getElementById('motion-paste-input').value || '').trim()
+      if (!text) return 'empty'
+      try { JSON.parse(text); return 'valid' } catch (_e) { return 'invalid' }
+    }
+
+    function updateMcpInputPill() {
+      var text = (document.getElementById('mcp-paste-input').value || '').trim()
+      var result = validateMcpPaste(text)
+      var pill = document.getElementById('mcp-input-pill')
+      var sublabel = document.getElementById('mcp-input-sublabel')
+      if (result.state === 'empty') {
+        pill.className = 'spill spill-none'
+        pill.textContent = 'Optional'
+        sublabel.textContent = 'Add Figma link for ZIP enrichment'
+      } else if (result.state === 'valid') {
+        if (result.hasNodeId) {
+          pill.className = 'spill spill-ready'
+          pill.textContent = 'Valid'
+          sublabel.textContent = 'Figma URL found'
+        } else {
+          pill.className = 'spill spill-warn'
+          pill.textContent = 'No node ID'
+          sublabel.textContent = 'Valid link, no node ID'
+        }
+      } else {
+        pill.className = 'spill spill-error'
+        pill.textContent = 'Invalid'
+        sublabel.textContent = 'Invalid link'
+      }
+    }
+
+    // ── Per-frame paste drafts (persisted via clientStorage) ─
+    function saveDraftForCurrentFrame() {
+      if (!currentFrameId) return
+      if (hydratedFrameId !== currentFrameId) return
+      var frameId = currentFrameId
+      var motionJson = document.getElementById('motion-paste-input').value || ''
+      var mcpLink = document.getElementById('mcp-paste-input').value || ''
+      saveQueue = { frameId: frameId, motionJson: motionJson, mcpLink: mcpLink }
+      if (saveTimer) clearTimeout(saveTimer)
+      saveTimer = setTimeout(function() {
+        if (saveQueue) {
+          parent.postMessage({ pluginMessage: {
+            type: 'save-frame-input-draft',
+            frameId: saveQueue.frameId,
+            motionJson: saveQueue.motionJson,
+            mcpLink: saveQueue.mcpLink,
+          } }, '*')
+          saveQueue = null
+        }
+        saveTimer = 0
+      }, 200)
+    }
+
+    function flushSave() {
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0 }
+      if (saveQueue) {
+        parent.postMessage({ pluginMessage: {
+          type: 'save-frame-input-draft',
+          frameId: saveQueue.frameId,
+          motionJson: saveQueue.motionJson,
+          mcpLink: saveQueue.mcpLink,
+        } }, '*')
+        saveQueue = null
+      }
+    }
+
+    function clearFieldsForNewFrame() {
+      document.getElementById('motion-paste-input').value = ''
+      document.getElementById('mcp-paste-input').value = ''
+      updateMcpInputPill()
+      updateMotionInputSection()
+    }
+
+    // ── Reset export state ─────────────────────────────────
+    function resetExportState() {
+      exportData = null
+      zipExportData = null
+      packageState = 'idle'
+
+      document.getElementById('pkg-summary-rows').innerHTML = ''
+      document.getElementById('pkg-diag-counts').innerHTML = ''
+      document.getElementById('pkg-notes-list').innerHTML = ''
+      document.getElementById('pkg-notes-list').classList.add('hidden')
+      document.getElementById('package-output').value = ''
+      document.getElementById('motion-output').value = ''
+
+      document.getElementById('zip-summary-rows').innerHTML = ''
+      document.getElementById('zip-notes-list').innerHTML = ''
+      document.getElementById('zip-notes-section').classList.add('hidden')
+      document.getElementById('zip-warnings-list').innerHTML = ''
+      document.getElementById('zip-warnings-section').classList.add('hidden')
+      document.getElementById('zip-files-list').innerHTML = ''
+
+      // Reset ZIP sublabel
+      document.getElementById('zip-sublabel').textContent = 'Bundle template, assets, motion, MCP and preview'
+
+      hasAutoMotion = false
+      updateMotionInputSection()
+
+      if (pkgOpen) {
+        pkgOpen = false
+        document.getElementById('preview-package').classList.remove('open')
+        document.getElementById('chevron-package').classList.remove('open')
+        document.getElementById('row-package').setAttribute('aria-expanded', 'false')
+      }
+      if (zipOpen) {
+        zipOpen = false
+        document.getElementById('preview-zip').classList.remove('open')
+        document.getElementById('chevron-zip').classList.remove('open')
+        document.getElementById('row-zip').setAttribute('aria-expanded', 'false')
+      }
+      if (motionOpen) {
+        motionOpen = false
+        document.getElementById('preview-motion').classList.remove('open')
+        document.getElementById('chevron-motion').classList.remove('open')
+        document.getElementById('row-motion').setAttribute('aria-expanded', 'false')
+      }
+      if (advancedOpen) {
+        advancedOpen = false
+        document.getElementById('advanced-content').classList.remove('open')
+        document.getElementById('chevron-advanced').classList.remove('open')
+        document.getElementById('row-advanced').setAttribute('aria-expanded', 'false')
+      }
+
+      var pkgPill = document.getElementById('pkg-pill')
+      pkgPill.className = 'spill spill-none'
+      pkgPill.textContent = 'Not generated'
+
+      var zipPill = document.getElementById('zip-pill')
+      zipPill.className = 'spill spill-none'
+      zipPill.textContent = 'Not exported'
+
+      document.getElementById('advanced-section').classList.add('hidden')
+      var motionPill = document.getElementById('motion-pill')
+      motionPill.className = 'spill spill-none'
+      motionPill.textContent = 'Empty'
+    }
+
+    // ── Height reporting ───────────────────────────────────
+    var lastH = 0, raf = 0
+    function reportH() {
+      var r = document.getElementById('plugin-root')
+      if (!r) return
+      var h = Math.ceil(r.getBoundingClientRect().height)
+      if (h && h !== lastH) {
+        lastH = h
+        parent.postMessage({ pluginMessage: { type: 'resize', height: h } }, '*')
+      }
+    }
+    var rootEl = document.getElementById('plugin-root')
+    if (rootEl && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(function() {
+        if (raf) cancelAnimationFrame(raf)
+        raf = requestAnimationFrame(reportH)
+      }).observe(rootEl)
+    }
+
+    // ── Copy helper ────────────────────────────────────────
+    function copyText(text, btnEl) {
+      if (!text) return
+      var ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none'
+      document.body.appendChild(ta); ta.focus(); ta.select()
+      var ok = false
+      try { ok = document.execCommand('copy') } catch (_e) { ok = false }
+      document.body.removeChild(ta)
+      if (!ok || !btnEl) return
+      var orig = btnEl.textContent
+      btnEl.textContent = 'Copied!'
+      btnEl.classList.add('copied')
+      setTimeout(function() { btnEl.textContent = orig; btnEl.classList.remove('copied') }, 1500)
+    }
+
+    // ── Escape HTML ────────────────────────────────────────
+    function esc(s) {
+      return String(s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+    }
+
+    // ── Output row toggles ─────────────────────────────────
+    function setupRow(rowId, previewId, chevronId, getState, setState) {
+      var row = document.getElementById(rowId)
+      row.addEventListener('click', function() {
+        var next = !getState()
+        setState(next)
+        document.getElementById(previewId).classList.toggle('open', next)
+        document.getElementById(chevronId).classList.toggle('open', next)
+        row.setAttribute('aria-expanded', String(next))
+      })
+      row.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click() }
+      })
+    }
+
+    setupRow('row-package', 'preview-package', 'chevron-package',
+      function() { return pkgOpen }, function(v) { pkgOpen = v })
+    setupRow('row-zip', 'preview-zip', 'chevron-zip',
+      function() { return zipOpen }, function(v) { zipOpen = v })
+    setupRow('row-motion-input', 'preview-motion-input', 'chevron-motion-input',
+      function() { return motionInputOpen }, function(v) { motionInputOpen = v })
+    setupRow('row-mcp-input', 'preview-mcp-input', 'chevron-mcp-input',
+      function() { return mcpInputOpen }, function(v) { mcpInputOpen = v })
+    setupRow('row-motion', 'preview-motion', 'chevron-motion',
+      function() { return motionOpen }, function(v) { motionOpen = v })
+
+    // ── Paste area input handlers ──────────────────────────
+    document.getElementById('motion-paste-input').addEventListener('input', function() {
+      updateMotionInputSection()
+      invalidatePackage()
+      saveDraftForCurrentFrame()
+    })
+    document.getElementById('mcp-paste-input').addEventListener('input', function() {
+      updateMcpInputPill()
+      invalidatePackage()
+      saveDraftForCurrentFrame()
+    })
+
+    // ── Motion input section state ──────────────────────────
+    function updateMotionInputSection() {
+      var sublabel = document.getElementById('motion-input-sublabel')
+      var pill = document.getElementById('motion-input-pill')
+      var autoNote = document.getElementById('motion-auto-note')
+      var instructions = document.getElementById('motion-instructions')
+      if (!sublabel) return
+
+      var pastedState = getPastedMotionState()
+      var hasValidPasted = pastedState === 'valid'
+      var hasInvalidPasted = pastedState === 'invalid'
+
+      if (hasValidPasted) {
+        sublabel.textContent = 'Using pasted Dev Mode JSON'
+        pill.className = 'spill spill-exact'
+        pill.textContent = 'Exact'
+        autoNote.className = 'motion-auto-note motion-auto-note-ok'
+        autoNote.textContent = 'Pasted Dev Mode Motion JSON will be used for the ZIP export — higher fidelity than automatic detection.'
+        autoNote.classList.remove('hidden')
+        instructions.textContent = 'Clear to use automatic motion data instead.'
+      } else if (hasInvalidPasted) {
+        sublabel.textContent = 'Invalid pasted Motion JSON'
+        pill.className = 'spill spill-error'
+        pill.textContent = 'Invalid'
+        if (hasAutoMotion) {
+          autoNote.className = 'motion-auto-note motion-auto-note-warn'
+          autoNote.textContent = 'Pasted JSON is not valid JSON and will be skipped. Automatic motion data will be used as fallback.'
+        } else {
+          autoNote.className = 'motion-auto-note motion-auto-note-warn'
+          autoNote.textContent = 'Pasted JSON is not valid JSON and will be skipped.'
+        }
+        autoNote.classList.remove('hidden')
+        instructions.textContent = 'Fix or clear the pasted JSON below.'
+      } else if (hasAutoMotion) {
+        sublabel.textContent = 'Automatic motion detected'
+        pill.className = 'spill spill-ready'
+        pill.textContent = 'Auto'
+        autoNote.className = 'motion-auto-note motion-auto-note-ok'
+        autoNote.textContent = 'Motion keyframe data was detected in this frame and will be included automatically in the ZIP.'
+        autoNote.classList.remove('hidden')
+        instructions.innerHTML = 'To use the exact Dev Mode format instead, paste it below — it will override the automatic data.'
+      } else if (currentFrameId) {
+        sublabel.textContent = 'No motion data'
+        pill.className = 'spill spill-none'
+        pill.textContent = 'None'
+        autoNote.classList.add('hidden')
+        instructions.innerHTML = 'No motion detected. Paste Dev Mode Motion JSON from <span class="motion-path">Dev Mode → Motion → Code → JSON</span> to add animation data.'
+      } else {
+        sublabel.textContent = 'Add animation data'
+        pill.className = 'spill spill-none'
+        pill.textContent = 'Optional'
+        autoNote.classList.add('hidden')
+        instructions.innerHTML = 'Paste Motion JSON from <span class="motion-path">Dev Mode → Motion → Code → JSON</span> to include animation data in the ZIP.'
+      }
+    }
+
+    var rowAdvanced = document.getElementById('row-advanced')
+    rowAdvanced.addEventListener('click', function() {
+      advancedOpen = !advancedOpen
+      document.getElementById('advanced-content').classList.toggle('open', advancedOpen)
+      document.getElementById('chevron-advanced').classList.toggle('open', advancedOpen)
+      rowAdvanced.setAttribute('aria-expanded', String(advancedOpen))
+    })
+    rowAdvanced.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rowAdvanced.click() }
+    })
+
+    // ── Primary button (Generate ZIP / Export ZIP) ──────────
+    document.getElementById('primary-btn').addEventListener('click', function() {
+      var btn = this
+      if (packageState === 'ready') {
+        // Export the already-generated ZIP
+        packageState = 'exporting'
+        btn.textContent = 'Exporting…'
+        btn.disabled = true
+        var pastedMotion = (document.getElementById('motion-paste-input').value || '').trim() || null
+        var pastedMcp = (document.getElementById('mcp-paste-input').value || '').trim() || null
+        parent.postMessage({ pluginMessage: { type: 'action', id: 'generate-zip', params: { motionJson: pastedMotion, mcpPaste: pastedMcp } } }, '*')
+      } else {
+        // Generate the package
+        if (!generateEnabled) return
+        packageState = 'generating'
+        btn.textContent = 'Generating…'
+        btn.disabled = true
+        updateFooter()
+        parent.postMessage({ pluginMessage: { type: 'action', id: 'generate', params: {} } }, '*')
+      }
+    })
+
+    // ── Secondary Copy JSON button ─────────────────────────
+    document.getElementById('btn-copy-json').addEventListener('click', function() {
+      if (!exportData) return
+      copyText(exportData.packageJson, this)
+    })
+
+    // ── Clear field buttons ────────────────────────────────
+    document.getElementById('btn-clear-motion').addEventListener('click', function() {
+      document.getElementById('motion-paste-input').value = ''
+      updateMotionInputSection()
+      invalidatePackage()
+      saveDraftForCurrentFrame()
+    })
+
+    document.getElementById('btn-clear-mcp').addEventListener('click', function() {
+      document.getElementById('mcp-paste-input').value = ''
+      updateMcpInputPill()
+      invalidatePackage()
+      saveDraftForCurrentFrame()
+    })
+
+    // ── Deduplicate diagnostics ────────────────────────────
+    function dedupe(items) {
+      var seen = new Set()
+      return (items || []).filter(function(d) {
+        var k = d.code + '|' + d.nodeName + '|' + d.message
+        if (seen.has(k)) return false
+        seen.add(k); return true
+      })
+    }
+
+    // ── Compute severity buckets ───────────────────────────
+    function computeCounts(items) {
+      var deduped = dedupe(items)
+      return {
+        errors:   deduped.filter(function(d) { return d.severity === 'error' }),
+        warnings: deduped.filter(function(d) { return d.severity === 'warning' }),
+        notes:    deduped.filter(function(d) { return d.severity !== 'error' && d.severity !== 'warning' }),
+      }
+    }
+
+    // ── Build a single note item row ───────────────────────
+    function buildNoteItemHtml(d, severityCls, icon) {
+      var msg = d.message || ''
+      var meta = []
+
+      var assetMatch = msg.match(/\s*(asset:[^\s.,]+)/g)
+      if (assetMatch) {
+        assetMatch.forEach(function(m) { meta.push(m.trim()) })
+        msg = msg.replace(/\s*asset:[^\s.,]+/g, '')
+      }
+      var sizeMatch = msg.match(/\((\d+\s*KB)\)/i)
+      if (sizeMatch) {
+        meta.push(sizeMatch[1])
+        msg = msg.replace(/\s*\(\d+\s*KB\)/i, '')
+      }
+      msg = msg.replace(/\s*\.\s*$/, '').trim()
+
+      var metaHtml = meta.length
+        ? '<span class="notes-item-meta">' + meta.map(esc).join(' · ') + '</span>'
+        : ''
+
+      return '<div class="notes-item">'
+        + '<span class="notes-item-icon ' + severityCls + '">' + icon + '</span>'
+        + '<div class="notes-item-body">'
+        + '<span class="notes-item-msg">' + esc(msg) + '</span>'
+        + metaHtml
+        + '</div>'
+        + '</div>'
+    }
+
+    // ── Build notes grouped by nodeName within a severity ──
+    function buildNotesGroupHtml(items, severityCls, icon) {
+      if (!items.length) return ''
+      var html = ''
+      var byNode = []
+      var nodeMap = {}
+      for (var i = 0; i < items.length; i++) {
+        var nodeName = items[i].nodeName || ''
+        if (!nodeMap[nodeName]) {
+          nodeMap[nodeName] = []
+          byNode.push({ nodeName: nodeName, nodeId: items[i].nodeId || '', items: nodeMap[nodeName] })
+        }
+        nodeMap[nodeName].push(items[i])
+      }
+      for (var j = 0; j < byNode.length; j++) {
+        var nb = byNode[j]
+        html += '<div class="notes-node-block">'
+        if (nb.nodeName) {
+          html += '<div class="notes-node-name">' + esc(nb.nodeName) + '</div>'
+          if (nb.nodeId) html += '<span class="notes-node-id">' + esc(nb.nodeId) + '</span>'
+        }
+        for (var k = 0; k < nb.items.length; k++) {
+          html += buildNoteItemHtml(nb.items[k], severityCls, icon)
+        }
+        html += '</div>'
+      }
+      return html
+    }
+
+    // ── Build package summary HTML ─────────────────────────
+    function buildSummaryHtml(s) {
+      function row(key, val) {
+        return '<div class="pkg-summary-row">'
+          + '<span class="pkg-summary-key">' + esc(key) + '</span>'
+          + '<span class="pkg-summary-val">' + esc(val) + '</span>'
+          + '</div>'
+      }
+      var assetParts = []
+      if (s.embeddedImages  > 0) assetParts.push(s.embeddedImages  + ' embedded image'  + (s.embeddedImages  > 1 ? 's' : ''))
+      if (s.embeddedVectors > 0) assetParts.push(s.embeddedVectors + ' vector' + (s.embeddedVectors > 1 ? 's' : ''))
+      var assetStr  = assetParts.length ? assetParts.join(', ') : 'none'
+      var fieldsStr = s.editableFieldCount > 0
+        ? s.editableFieldCount + ' editable field' + (s.editableFieldCount > 1 ? 's' : '')
+        : 'none'
+      var fontCount = s.fontRequirementCount || 0
+      var fontStr = fontCount > 0
+        ? fontCount + ' face' + (fontCount > 1 ? 's' : '')
+            + (s.unavailableFontCount > 0 ? ' (' + s.unavailableFontCount + ' unavailable)' : '')
+        : 'none'
+      return row('Frame',          s.name || '—')
+           + row('Size',           s.width + ' × ' + s.height)
+           + row('Editable fields', fieldsStr)
+           + row('Assets',         assetStr)
+           + row('Fonts',          fontStr)
+           + row('Motion',         s.hasMotion ? 'present' : 'none')
+    }
+
+    // ── Build diagnostics counts line HTML ─────────────────
+    function buildCountsHtml(c) {
+      var sep  = '<span class="diag-count-sep"> · </span>'
+      var errPart  = c.errors.length   > 0
+        ? '<span class="sev-error">'   + c.errors.length   + ' error'   + (c.errors.length   > 1 ? 's' : '')   + '</span>'
+        : '<span class="sev-ok">No errors</span>'
+      var warnPart = c.warnings.length > 0
+        ? '<span class="sev-warning">' + c.warnings.length + ' warning' + (c.warnings.length > 1 ? 's' : '') + '</span>'
+        : '<span style="color:var(--figma-color-text-secondary)">No warnings</span>'
+      var notePart = c.notes.length    > 0
+        ? '<span class="sev-note">'    + c.notes.length    + ' note'    + (c.notes.length    > 1 ? 's' : '')    + '</span>'
+        : ''
+      return errPart + sep + warnPart + (notePart ? sep + notePart : '')
+    }
+
+    // ── Populate expanded package details ──────────────────
+    function populateExpandedContent(summary, diagnostics) {
+      if (summary) {
+        document.getElementById('pkg-summary-rows').innerHTML = buildSummaryHtml(summary)
+      }
+
+      var c = computeCounts(diagnostics)
+      document.getElementById('pkg-diag-counts').innerHTML = buildCountsHtml(c)
+
+      var notesList = document.getElementById('pkg-notes-list')
+      var notesHtml = buildNotesGroupHtml(c.errors,   'sev-error',   ICON_ERROR)
+                    + buildNotesGroupHtml(c.warnings, 'sev-warning', ICON_WARNING)
+                    + buildNotesGroupHtml(c.notes,    'sev-note',    ICON_NOTE)
+
+      if (notesHtml) {
+        notesList.innerHTML = notesHtml
+        notesList.classList.remove('hidden')
+      } else {
+        notesList.innerHTML = ''
+        notesList.classList.add('hidden')
+      }
+    }
+
+    // ── Classify a ZIP warning string into note vs warning ──
+    // Returns 'note' for positive/informational messages, 'warning' for actual problems.
+    function classifyZipMessage(msg) {
+      // Keyframe comparison for valid pasted JSON → note (not a problem)
+      if (/pasted.*keyframe.*higher fidelity/i.test(msg)) return 'note'
+      if (/using pasted version for higher fidelity/i.test(msg)) return 'note'
+      return 'warning'
+    }
+
+    // ── Build a simple flat note/warning item ──────────────
+    function buildFlatNoteHtml(text, severityCls, icon) {
+      return '<div class="notes-item">'
+        + '<span class="notes-item-icon ' + severityCls + '">' + icon + '</span>'
+        + '<div class="notes-item-body"><span class="notes-item-msg">' + esc(text) + '</span></div>'
+        + '</div>'
+    }
+
+    // ── Populate ZIP summary ───────────────────────────────
+    function populateZipSummary(summary, files) {
+      function row(key, val) {
+        return '<div class="pkg-summary-row">'
+          + '<span class="pkg-summary-key">' + esc(key) + '</span>'
+          + '<span class="pkg-summary-val">' + esc(val) + '</span>'
+          + '</div>'
+      }
+
+      var s = summary
+      var n = s.assetsExported
+      var motionLabels = {
+        'auto': 'Included automatically',
+        'manual': 'Included from paste',
+        'invalid': 'Invalid — skipped',
+        'none': 'Not included',
+      }
+      var motionLabel = motionLabels[s.motionStatus] || 'Not included'
+
+      var mcpLabels = {
+        'included': 'Included',
+        'included-no-node-id': 'Included — no node ID found',
+        'invalid': 'Invalid — skipped',
+        'none': 'Not included',
+      }
+      var mcpLabel = mcpLabels[s.mcpStatus] || 'Not included'
+
+      var fidelityLabel = ''
+      if (s.motionFidelity === 'exact') {
+        fidelityLabel = 'Exact Dev Mode JSON'
+      } else if (s.motionFidelity === 'approximate') {
+        fidelityLabel = 'Approximate — may not match Figma exactly'
+      }
+
+      var linkingLabel = ''
+      var lk = s.motionLinking
+      if (lk && lk.status !== 'none') {
+        if (lk.status === 'matched') {
+          linkingLabel = lk.totalCount + '/' + lk.totalCount + ' nodes matched'
+        } else if (lk.status === 'partial') {
+          linkingLabel = lk.matchedCount + '/' + lk.totalCount + ' nodes matched, ' + lk.missingCount + ' missing'
+        } else {
+          linkingLabel = 'Unchecked'
+        }
+      }
+
+      var ms = s.motionSummary
+      var motionSummaryRows = ''
+      if (ms) {
+        if (typeof ms.animatedNodeCount === 'number') motionSummaryRows += row('Animated layers', String(ms.animatedNodeCount))
+        if (typeof ms.fieldCount === 'number') motionSummaryRows += row('Motion fields', String(ms.fieldCount))
+        if (typeof ms.keyframeCount === 'number') motionSummaryRows += row('Keyframes', String(ms.keyframeCount))
+        if (typeof ms.timelineDurationMs === 'number' && ms.timelineDurationMs > 0) {
+          var durSec = (ms.timelineDurationMs / 1000).toFixed(2).replace(/\.?0+$/, '')
+          motionSummaryRows += row('Timeline duration', durSec + ' s')
+        }
+        if (ms.playbackStyle && ms.playbackStyle !== 'unknown') motionSummaryRows += row('Playback style', String(ms.playbackStyle))
+      }
+
+      var summaryHtml = row('Assets exported', n > 0 ? n + ' file' + (n > 1 ? 's' : '') : 'None')
+        + row('Motion JSON', motionLabel)
+        + (fidelityLabel ? row('Motion fidelity', fidelityLabel) : '')
+        + motionSummaryRows
+        + (linkingLabel ? row('Motion linking', linkingLabel) : '')
+        + row('MCP link', mcpLabel)
+        + (s.mcpNodeId ? row('MCP node', s.mcpNodeId) : '')
+        + row('Preview image', s.hasPreview ? 'Included' : 'Not available')
+
+      document.getElementById('zip-summary-rows').innerHTML = summaryHtml
+
+      // ── Separate server warnings into notes vs actual warnings ──
+      var serverWarnings = s.warnings || []
+      var autoNotes = []
+      var actualWarnings = []
+
+      for (var wi = 0; wi < serverWarnings.length; wi++) {
+        var wMsg = serverWarnings[wi]
+        if (classifyZipMessage(wMsg) === 'note') {
+          autoNotes.push(wMsg)
+        } else {
+          actualWarnings.push(wMsg)
+        }
+      }
+
+      // ── Generate positive notes based on what was included ──
+      var positiveNotes = []
+      if (s.motionStatus === 'manual') {
+        positiveNotes.push('Using pasted Dev Mode Motion JSON for best fidelity.')
+      }
+      if (s.mcpStatus === 'included' || s.mcpStatus === 'included-no-node-id') {
+        positiveNotes.push('Figma MCP link included for template enrichment.')
+      }
+      if (s.hasPreview) {
+        positiveNotes.push('Preview image included.')
+      }
+
+      var allNotes = positiveNotes.concat(autoNotes)
+
+      // ── Render notes section ──
+      if (allNotes.length > 0) {
+        var notesHtml = ''
+        for (var ni = 0; ni < allNotes.length; ni++) {
+          notesHtml += buildFlatNoteHtml(allNotes[ni], 'sev-note', ICON_NOTE)
+        }
+        document.getElementById('zip-notes-list').innerHTML = notesHtml
+        document.getElementById('zip-notes-section').classList.remove('hidden')
+      } else {
+        document.getElementById('zip-notes-section').classList.add('hidden')
+      }
+
+      // ── Render warnings section (actual problems only) ──
+      if (actualWarnings.length > 0) {
+        var warnHtml = ''
+        for (var ai = 0; ai < actualWarnings.length; ai++) {
+          warnHtml += buildFlatNoteHtml(actualWarnings[ai], 'sev-warning', ICON_WARNING)
+        }
+        document.getElementById('zip-warnings-list').innerHTML = warnHtml
+        document.getElementById('zip-warnings-section').classList.remove('hidden')
+      } else {
+        document.getElementById('zip-warnings-section').classList.add('hidden')
+      }
+
+      if (files && files.length > 0) {
+        var filesHtml = ''
+        for (var j = 0; j < files.length; j++) {
+          filesHtml += '<div class="pkg-summary-row">'
+            + '<span class="pkg-summary-key" style="font-family:monospace;font-size:10px">' + esc(files[j].path) + '</span>'
+            + '</div>'
+        }
+        document.getElementById('zip-files-list').innerHTML = filesHtml
+      }
+    }
+
+    // ── Invalidate package (return to Generate ZIP) ─────────
+    function invalidatePackage() {
+      if (packageState === 'ready') {
+        packageState = 'idle'
+        exportData = null
+        updateFooter()
+      }
+    }
+
+    // ── Update footer ──────────────────────────────────────
+    function updateFooter() {
+      var statusEl = document.getElementById('footer-status')
+      var btnEl    = document.getElementById('primary-btn')
+
+      if (packageState === 'generating') {
+        statusEl.textContent = 'Generating package…'
+        btnEl.textContent = 'Generating…'
+        btnEl.disabled = true
+        return
+      }
+
+      if (packageState === 'exporting') {
+        statusEl.textContent = 'Exporting…'
+        btnEl.textContent = 'Exporting…'
+        btnEl.disabled = true
+        return
+      }
+
+      if (packageState === 'ready') {
+        statusEl.textContent = 'Package ready to export'
+        btnEl.textContent = 'Export ZIP'
+        btnEl.disabled = false
+        return
+      }
+
+      if (packageState === 'failed') {
+        statusEl.innerHTML = '<span class="sev-error">Generation failed</span>'
+        btnEl.textContent = 'Generate ZIP'
+        btnEl.disabled = !generateEnabled
+        return
+      }
+
+      // idle or stale
+      if (!generateEnabled) {
+        statusEl.textContent = 'Select a frame to begin.'
+        btnEl.textContent = 'Generate ZIP'
+        btnEl.disabled = true
+      } else if (exportData && exportData.rootNodeId === currentFrameId) {
+        // Stale after edits
+        statusEl.textContent = 'Changes require regeneration'
+        btnEl.textContent = 'Generate ZIP'
+        btnEl.disabled = false
+      } else {
+        statusEl.textContent = 'Ready to generate'
+        btnEl.textContent = 'Generate ZIP'
+        btnEl.disabled = false
+      }
+    }
+
+    // ── Messages from code.ts ──────────────────────────────
+    window.addEventListener('message', function(event) {
+      var msg = event.data && event.data.pluginMessage
+      if (!msg) return
+
+      if (msg.type === 'plugin-version') {
+        pluginVersion = msg.version || ''
+        var vLabel = document.getElementById('version-label')
+        if (vLabel && pluginVersion) vLabel.textContent = 'Exporter v' + pluginVersion
+        return
+      }
+
+      if (msg.type === 'frame-input-draft-loaded') {
+        if (msg.frameId !== currentFrameId) return
+        var draft = msg.draft
+        hydratedFrameId = msg.frameId
+        document.getElementById('motion-paste-input').value = draft ? (draft.motionJson || '') : ''
+        document.getElementById('mcp-paste-input').value = draft ? (draft.mcpLink || '') : ''
+        updateMcpInputPill()
+        updateMotionInputSection()
+        return
+      }
+
+      if (msg.type === 'action-state') {
+        var ag = msg.actions && msg.actions['generate']
+        if (ag) generateEnabled = ag.enabled !== false
+        var az = msg.actions && msg.actions['generate-zip']
+        if (az) zipEnabled = az.enabled !== false
+        updateFooter()
+        return
+      }
+
+      if (msg.type === 'frame-info') {
+        var emptyEl  = document.getElementById('frame-empty')
+        var filledEl = document.getElementById('frame-filled')
+        if (!msg.valid) {
+          if (currentFrameId !== null) {
+            flushSave()
+            currentFrameId = null
+            hydratedFrameId = null
+            resetExportState()
+          }
+          emptyEl.classList.remove('hidden')
+          filledEl.classList.add('hidden')
+        } else {
+          if (msg.nodeId !== currentFrameId) {
+            flushSave()
+            hydratedFrameId = null
+            currentFrameId = msg.nodeId
+            resetExportState()
+            clearFieldsForNewFrame()
+          }
+          var prevAutoMotion = hasAutoMotion
+          hasAutoMotion = !!msg.hasAutoMotion
+          if (hasAutoMotion !== prevAutoMotion) invalidatePackage()
+          updateMotionInputSection()
+          emptyEl.classList.add('hidden')
+          filledEl.classList.remove('hidden')
+          document.getElementById('frame-name').textContent = msg.name || '(unnamed)'
+          document.getElementById('frame-meta').textContent =
+            msg.nodeType + ' · ' + msg.width + ' × ' + msg.height +
+            ' · ' + msg.descendantCount + ' descendants · ID ' + (msg.nodeId || '')
+        }
+        updateFooter()
+        return
+      }
+
+      if (msg.type === 'export-result') {
+        if (msg.rootNodeId !== currentFrameId) return
+
+        exportData = msg
+        document.getElementById('package-output').value = msg.packageJson || ''
+        document.getElementById('motion-output').value  = msg.motionJson  || '{}'
+
+        var pkgPill = document.getElementById('pkg-pill')
+        pkgPill.className = 'spill spill-ready'
+        pkgPill.textContent = 'Ready'
+
+        populateExpandedContent(msg.summary || null, msg.diagnostics || [])
+
+        var motionEmpty = !msg.motionJson || msg.motionJson.trim() === '{}'
+        if (!motionEmpty) {
+          document.getElementById('advanced-section').classList.remove('hidden')
+          var p = document.getElementById('motion-pill')
+          p.className = 'spill spill-ready'
+          p.textContent = 'Ready'
+        } else {
+          document.getElementById('advanced-section').classList.add('hidden')
+        }
+
+        // Check for errors — if errors, stay at generate state
+        var c = computeCounts(msg.diagnostics || [])
+        if (c.errors.length > 0) {
+          packageState = 'failed'
+        } else {
+          packageState = 'ready'
+        }
+
+        updateFooter()
+        return
+      }
+
+      if (msg.type === 'zip-export-result') {
+        if (msg.rootNodeId !== currentFrameId) return
+
+        zipExportData = msg
+
+        var entries = []
+        var files = msg.files || []
+        for (var i = 0; i < files.length; i++) {
+          var f = files[i]
+          var data
+          if (f.b64 !== null && f.b64 !== undefined) {
+            data = b64ToU8(f.b64)
+          } else {
+            data = strToU8(f.text || '')
+          }
+          entries.push({ path: f.path, data: data })
+        }
+
+        try {
+          var zipBytes = buildZip(entries)
+          downloadZip(zipBytes, msg.frameName, msg.pluginVersion || pluginVersion)
+
+          var zipPill = document.getElementById('zip-pill')
+          zipPill.className = 'spill spill-ready'
+          zipPill.textContent = 'Downloaded'
+
+          // Update ZIP sublabel to post-export state
+          document.getElementById('zip-sublabel').textContent = 'Ready for template tool import'
+
+          var mcpSummary = msg.summary || {}
+          var mcpStatusResult = mcpSummary.mcpStatus || 'none'
+          var mcpPill = document.getElementById('mcp-input-pill')
+          var mcpSublabel = document.getElementById('mcp-input-sublabel')
+          if (mcpStatusResult === 'included') {
+            mcpPill.className = 'spill spill-ready'
+            mcpPill.textContent = 'Valid'
+            mcpSublabel.textContent = 'Figma URL found'
+          } else if (mcpStatusResult === 'included-no-node-id') {
+            mcpPill.className = 'spill spill-warn'
+            mcpPill.textContent = 'No node ID'
+            mcpSublabel.textContent = 'Valid link, no node ID'
+          } else if (mcpStatusResult === 'invalid') {
+            mcpPill.className = 'spill spill-error'
+            mcpPill.textContent = 'Invalid'
+            mcpSublabel.textContent = 'Invalid link'
+          }
+
+          // Update motion pill to reflect actual source used in export
+          var motionStatusResult = mcpSummary.motionStatus || 'none'
+          var motionPillInput = document.getElementById('motion-input-pill')
+          var motionSublabelInput = document.getElementById('motion-input-sublabel')
+          if (motionStatusResult === 'manual') {
+            motionPillInput.className = 'spill spill-exact'
+            motionPillInput.textContent = 'Exact'
+            motionSublabelInput.textContent = 'Using pasted Dev Mode JSON'
+          } else if (motionStatusResult === 'auto') {
+            motionPillInput.className = 'spill spill-ready'
+            motionPillInput.textContent = 'Auto'
+            motionSublabelInput.textContent = 'Automatic motion detected'
+          } else if (motionStatusResult === 'invalid') {
+            motionPillInput.className = 'spill spill-error'
+            motionPillInput.textContent = 'Invalid'
+            motionSublabelInput.textContent = 'Invalid pasted Motion JSON'
+          } else {
+            motionPillInput.className = 'spill spill-none'
+            motionPillInput.textContent = 'None'
+            motionSublabelInput.textContent = 'No motion data'
+          }
+
+          populateZipSummary(mcpSummary, files)
+
+          zipOpen = true
+          document.getElementById('preview-zip').classList.add('open')
+          document.getElementById('chevron-zip').classList.add('open')
+          document.getElementById('row-zip').setAttribute('aria-expanded', 'true')
+        } catch (err) {
+          var zipPill2 = document.getElementById('zip-pill')
+          zipPill2.className = 'spill'
+          zipPill2.style.color = '#f24822'
+          zipPill2.style.background = 'rgba(242,72,34,.1)'
+          zipPill2.textContent = 'Error'
+          console.error('ZIP build failed', err)
+        }
+
+        packageState = 'ready'
+        updateFooter()
+        return
+      }
+    })
+  </script>
+</body>
+</html>

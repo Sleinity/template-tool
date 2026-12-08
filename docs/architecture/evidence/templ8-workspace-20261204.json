@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-04",
+  "environment": {
+    "platform": [
+      "darwin",
+      "arm64"
+    ],
+    "node": "v24.22.3",
+    "browser": "149.0.7827.55"
+  },
+  "workspace": {
+    "browser": "149.0.7827.55",
+    "first": "61444768e651f2c9986621b94ac87e970040226b5a74ad5882e378d98f00eebe",
+    "second": "64d9bece8bfd9c4db565c7797c09d31b7b5b26f27a18f3363d3e12e6fcb53a5c",
+    "checks": [
+      "Library search, guided progression, Compact, same renderer and camera through portrait drawer toggles",
+      "Two PNG variations, latest edits exported and clean reopen at defaults",
+      "Equivalent inputs have identical PNG bytes; next variation recovers after reload",
+      "Carried image and headline survive export/recovery, cleanup Retry downloads once, second tab supersedes old ownership",
+      "Mixed 0.6.1 and RC.2 Family: design switching and PNG export",
+      "All five wizard steps, populated preview rail and empty import",
+      "Seven field types and five Choice types, Reset, guided correction and multiline editing in single and Family sessions",
+      "Portrait Now Hiring with exact fonts, reduced motion, narrow Library, touch dismissal, focus return and 200% CSS zoom"
+    ]
+  },
+  "wizard": {
+    "checks": [
+      "V1 package dropzone supports keyboard selection and presents exporter ZIP language",
+      "Five-step navigation preserves accepted label, rule and ordering; single-source controls stay simple",
+      "Field type filters retain canonical order and guard unapplied drafts; search is absent",
+      "Invalid configuration stays local, disables Apply, and can be corrected without a canonical transaction",
+      "Duplicate Family labels remain canonical while source-aware presentation labels distinguish controls",
+      "Replacement review is bound to its target, accepted session revision and Designs visit",
+      "Added sparse Family variants retain Common field configuration and explicit coverage",
+      "Family rename, reorder, replace and remove use rollback-safe candidate sessions",
+      "Six selector columns share row tracks and preserve a pinned design identity during horizontal scrolling",
+      "Historical Family matrix uses user-defined reusable values, opens Preview in the inspection drawer, preserves assignments, and adapts at 768 pixels",
+      "Incremental family creation retains common rules/order and selected-variant overrides",
+      "Shared scope retains a containing preview; rejected editing-scope switches preserve inspection",
+      "Checks synchronizes explicit design selection, retains All designs during investigation and generates packets from inline issue details",
+      "Validate correction targets retain variant context, default ambiguous ownership to Common, and open the owning field",
+      "Quality results and contextual inspection remain available; all-design traversal and navigation restore intentional selection",
+      "Package, Fonts, Validate, Fields and Review fit the 768-pixel workspace without horizontal clipping; Review automatically completes all-variant validation",
+      "Library omits the saved handoff and supports delete confirmation/cancel inside its anchored flyout",
+      "All-variant save gate, summary-only Review, short viewport footer, existing V3 save/reload",
+      "A controlled blocked font upload retains the selected file for manual Retry",
+      "Hash-gated real ZIP, exact font upload, rejected and accepted font replacement, retained field configuration",
+      "Saved V2 source reopens exact-font workspaces and retained field configuration"
+    ],
+    "passed": true
+  },
+  "productionComparison": {
+    "design": {
+      "compareWorkspace": true,
+      "trials": 2,
+      "cases": [
+        "family",
+        "legacy",
+        "rc2"
+      ],
+      "rates": [
+        1,
+        4
+      ],
+      "pauses": [
+        75,
+        75
+      ]
+    },
+    "measuredTrials": 24,
+    "fixtures": {
+      "hiring-061": [
+        "template-package-now-hiring-v0.6.1.zip",
+        "43059fd365c366b4723afc54c03634a84a3adba51cc504efc4d6c9be3d0e6cbc"
+      ],
+      "hiring-rc2": [
+        "template-package-now-hiring-v0.6.2-rc.2.zip",
+        "82647e63f933f2d50b387b754f3b50c1acc0df5abc168c197acd456f7dba9fd9"
+      ],
+      "car-061": [
+        "template-package-car-liggend-wit-v0.6.1.zip",
+        "55364ff9bcf5f1326020d221ed6be499d44a99b5ec4e2cbc8b5b7f99b179ccda"
+      ],
+      "car-rc2": [
+        "template-package-car-liggend-wit-v0.6.2-rc.2.zip",
+        "db111f898d135a3cf8ac04ffd0603b420f125e1302e1c4a6c0febadf5248cadb"
+      ]
+    },
+    "fonts": [
+      [
+        "geist-mono-500-normal",
+        "90b15711dc3779b2e64e8aff5228154dd019a90bce4947549c4a8a8a43f2ac25"
+      ],
+      [
+        "inter-tight-700-normal",
+        "4b8ef9ed255ebe7341aa566554c0f3e87ee10ce06d2085f07ccf66f41ef96c28"
+      ],
+      [
+        "rethink-sans-600-normal",
+        "523d8be1ea86cb2563d503c8de51bfd2c69ab78cdfb72038873adf9cdfcbe2be"
+      ]
+    ]
+  },
+  "retainedEvidenceSha256": {
+    "release-verification-artifacts/templ8-workspace/accepted/results.json": "d7294069eecfa5abcdb3af4a99a32401350be119e984f3c25cdb38667ce859fb",
+    "release-verification-artifacts/templ8-workspace/setup/report.json": "42cdda8bb4112a44a971ebc2ce71d31bdcd8a1ee7a44125c4129015d560eab25",
+    "release-verification-artifacts/templ8-workspace/latency.json": "0295e4887c55113b02ce0cd5120c402e2a903f74e6cfe63d0dad4168456c6c1f"
+  }
+}

@@ -38,7 +38,7 @@ const checks = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const assert = (value, reason) => { if (!value) throw new Error(reason); };
 const step = (name) => page.locator(".setup-navigation").getByRole("button", { name, exact: true }).click();
-const templateCard = (name) => page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) }).filter({ has: page.getByRole("button", { name: "Create output", exact: true }) });
+const templateCard = (name) => page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) }).filter({ has: page.getByRole("button", { name: /^(Create output|Continue draft|Open template)(?: · |$)/ }) });
 const openSettings = async (card) => {
   await card.getByRole("button", { name: /Actions for/ }).click();
   await page.getByRole("menuitem", { name: "Template Settings", exact: true }).click();
@@ -93,14 +93,13 @@ try {
   await saveSetup("Save template");
   checks.push("Exact 0.6.1 post completes Designs, Fonts, Checks, Fields and Review as a reusable Template");
 
-  await templateCard("Restoration post").getByRole("button", { name: "Create output", exact: true }).click();
+  await templateCard("Restoration post").getByRole("button", { name: /^Create output(?: · |$)/ }).click();
   await page.getByTestId("studio-draft-editor").waitFor();
   await page.getByLabel("Title", { exact: true }).fill("Independent real-package draft");
   await page.getByText("Saved", { exact: true }).first().waitFor();
   await screenshotPair("single-draft");
   await backToLibrary();
-  await templateCard("Restoration post").getByRole("button", { name: "Create output", exact: true }).click();
-  await page.getByRole("button", { name: "Continue draft", exact: true }).click();
+  await templateCard("Restoration post").getByRole("button", { name: /^Continue draft · / }).click();
   assert(await page.getByLabel("Title", { exact: true }).inputValue() === "Independent real-package draft", "Recovery must reload canonical content.");
   const png = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export PNG", exact: true }).click();
@@ -134,7 +133,7 @@ try {
   await familyCard.waitFor();
   checks.push("Exact portrait post and landscape crop package form a sparse two-aspect Family without changing the original Template");
 
-  await familyCard.getByRole("button", { name: "Create output", exact: true }).click();
+  await familyCard.getByRole("button", { name: /^Create output(?: · |$)/ }).click();
   await page.getByTestId("studio-draft-editor").waitFor();
   await page.getByLabel("Title", { exact: true }).fill("Family draft one");
   await page.getByText("Unsaved changes", { exact: true }).waitFor();
@@ -142,7 +141,9 @@ try {
   await page.getByLabel("Replace Main", { exact: true }).setInputFiles({ name: "replacement.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="#ff0066"/></svg>') });
   await page.getByText("Saved", { exact: true }).first().waitFor();
   await backToLibrary();
-  await familyCard.getByRole("button", { name: "Create output", exact: true }).click();
+  await familyCard.getByRole("button", { name: /^Continue draft · / }).waitFor();
+  await familyCard.getByRole("button", { name: /Actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Start fresh…" }).click();
   await page.getByRole("button", { name: "Start from scratch", exact: true }).click();
   await page.getByTestId("studio-draft-editor").waitFor();
   assert(await page.getByLabel("Title", { exact: true }).inputValue() !== "Family draft one", "Starting over restores Family defaults.");
@@ -156,7 +157,7 @@ try {
   await page.getByLabel("Template name").fill("Visibility proof");
   await step("Fonts");
   await saveSetup("Save template");
-  await templateCard("Visibility proof").getByRole("button", { name: "Create output", exact: true }).click();
+  await templateCard("Visibility proof").getByRole("button", { name: /^Create output(?: · |$)/ }).click();
   await page.getByTestId("studio-draft-editor").waitFor();
   const visible = page.getByLabel("ShowHeadline", { exact: true });
   await visible.uncheck();

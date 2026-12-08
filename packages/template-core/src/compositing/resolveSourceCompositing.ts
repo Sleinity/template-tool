@@ -1,3 +1,4 @@
+import { getFigmaProducerPolicy } from "../figmaProducerPolicy";
 import type { TemplateNode, TemplatePackageV1 } from "../types";
 import { resolveLinearGradientGeometry } from "../primitives/linearGradient";
 import type { ResolvedLinearGradientGeometryV1 } from "../primitives/types";
@@ -169,12 +170,12 @@ export function resolveSourceCompositing(
 ): Record<string, ResolvedSourceCompositingV1> {
   const result: Record<string, ResolvedSourceCompositingV1> = {};
   const root = packageValue.nodes[packageValue.rootNodeId];
-  // This is the currently source-certified, opaque-backdrop 0.6.1 subset.
+  // Only exact producer policy records may enter this existing opaque-backdrop subset.
   // Transparent canvases and older producer opacity contracts retain their
   // existing compatibility boundary.
   const canvasBackground = packageValue.canvas.background;
   const backdropPaint = root?.appearance.fills[0];
-  if (packageValue.source?.type !== "figma" || packageValue.source.pluginVersion !== "0.6.1" ||
+  if (!getFigmaProducerPolicy(packageValue.source)?.opaqueSourceCompositing ||
       !canvasBackground || typeof canvasBackground === "string" || canvasBackground.a !== 1 ||
       !root || root.type !== "FRAME") return result;
   // A complete source-indexed SOLID/IMAGE/DARKEN-gradient fill stack may

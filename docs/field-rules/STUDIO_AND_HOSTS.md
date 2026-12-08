@@ -77,6 +77,18 @@ Labels are optional, falling back to stable IDs. Studio keeps field IDs read-onl
 because reimport and Family matching depend on them. `controlRole` is an opaque,
 non-semantic hint; unknown values remain usable.
 
+Set the optional `description` string on a V2 field definition or include it
+with the field metadata in `session.configure()`. Hosts can read it from the
+field descriptor and its controller. A Family can provide shared guidance
+and optionally override it per design. A variant override of
+`description: null` hides the guidance for that design.
+
+In Studio, edit **Field description** in Fields, apply the change, then save in
+Review. The active Steps card shows the guidance under its title. Compact
+shows the field titles and controls together. Existing packages can omit the
+property. Use an SDK build that supports the property when opening a package
+that includes it, since older strict schema validators may reject it.
+
 ## Choices, ordering and configuration transactions
 
 Text, Textarea, Color, Number and Date support suggested/restricted choices.

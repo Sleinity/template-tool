@@ -2,6 +2,11 @@ import {
   CheckCircle2,
   Circle,
   CircleAlert,
+  Check,
+  Clock3,
+  Plus,
+  Settings,
+  Trash2,
   Image,
   LoaderCircle,
   MoreHorizontal,
@@ -45,7 +50,71 @@ const fieldRows = [
   ["Holiday campaign legal disclaimer and conditions", "Text", "Not connected", "attention"],
 ] as const;
 
-export function DesignSystemShowcase() {
+export function DesignSystemShowcase(props?: { editorial?: boolean }) {
+  return props?.editorial ? <EditorialComponentSheet /> : <WayfindingShowcase />;
+}
+
+function EditorialComponentSheet() {
+  const [color, setColor] = useState("#e5b2ff");
+  const [view, setView] = useState<"Content" | "Preview">("Content");
+  return (
+    <main className="studio-component-sheet">
+      <h1>Studio components</h1>
+      <div className="studio-component-sheet__grid">
+        <section className="studio-component-sheet__group">
+          <h2>Actions</h2>
+          <div className="ui-action-row">
+            <Button leadingIcon={<Plus aria-hidden="true" />}>Add template</Button>
+            <Button variant="secondary">Replace image</Button>
+            <Button variant="quiet">Reset</Button>
+          </div>
+          <div className="ui-action-row">
+            <span data-preview-state="hover"><Button variant="secondary">Hover</Button></span>
+            <span data-preview-state="focus"><Button variant="quiet">Keyboard focus</Button></span>
+          </div>
+          <div className="ui-action-row">
+            <Button loading loadingLabel="Exporting…">Export PNG</Button>
+            <Button disabled>Continue</Button>
+          </div>
+        </section>
+        <section className="studio-component-sheet__group">
+          <h2>Navigation and menus</h2>
+          <div className="ui-action-row studio-segmented" role="group" aria-label="Workspace view">
+            {(["Content", "Preview"] as const).map(label => (
+              <Button key={label} size="small" variant="quiet" aria-pressed={view === label} onClick={() => setView(label)}>{label}</Button>
+            ))}
+          </div>
+          <div className="ui-action-row">
+            <Button variant="quiet">Continue draft</Button>
+            <Menu trigger="ellipsis" accessibleLabel="Template actions">
+              <MenuItem><Settings size={16} aria-hidden="true" /> Settings</MenuItem>
+              <MenuItem destructive><Trash2 size={16} aria-hidden="true" /> Delete</MenuItem>
+            </Menu>
+          </div>
+          <span className="ui-metadata">Family · 3 designs</span>
+        </section>
+        <section className="studio-component-sheet__group">
+          <h2>Fields and feedback</h2>
+          <div>
+            <span className="ui-field__label">Background color</span>
+            <div className="studio-output-color">
+              <Input label="Choose background color" type="color" value={/^#[\da-f]{6}$/i.test(color) ? color : "#e5b2ff"} onChange={event => setColor(event.target.value)} />
+              <Input label="Background color hex" value={color} onChange={event => setColor(event.target.value)} />
+            </div>
+          </div>
+          <Input label="Discount" defaultValue="105" error="Enter a value from 0 to 100." />
+          <div className="ui-action-row">
+            <Status className="studio-save-status" tone="repaired" icon={<Check size={16} />}>Saved</Status>
+            <Status className="studio-save-status" icon={<Clock3 size={16} />}>Saving…</Status>
+            <Status className="studio-save-status" tone="blocked" icon={<CircleAlert size={16} />}>Save failed</Status>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function WayfindingShowcase() {
   const [enabled, setEnabled] = useState(false);
   const [filter, setFilter] = useState("all");
 

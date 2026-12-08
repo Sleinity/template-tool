@@ -1,0 +1,23 @@
+{
+  "name": "@sleinity/template-package-exporter",
+  "version": "0.6.2-rc.2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "1.142.0",
+    "typescript": "5.9.3"
+  },
+  "exporterBuild": {
+    "outDir": "dist-next"
+  }
+}

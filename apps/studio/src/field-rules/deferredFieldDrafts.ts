@@ -67,9 +67,15 @@ export class DeferredFieldDraftCoordinator {
     return result as T;
   }
   /** Presentation navigation only; never flushes or accepts a draft. */
-  focusFirstInvalid() {
-    const entry = [...this.entries.values()].find(value => !value.valid && !value.composing);
-    entry?.focus?.(); return Boolean(entry);
+  focusFirstInvalid(reveal?: (key: string) => void) {
+    const invalid = [...this.entries].find(([, value]) => !value.valid && !value.composing);
+    if (!invalid) return false;
+    const [key, entry] = invalid;
+    if (reveal) {
+      reveal(key);
+      requestAnimationFrame(() => { if (this.entries.get(key) === entry) entry.focus?.(); });
+    } else entry.focus?.();
+    return true;
   }
 
   private notify() {
@@ -93,6 +99,13 @@ export class DeferredFieldDraftCoordinator {
     this.notify(); this.arm();
   }
   cancel(key: string) { if (!this.entries.delete(key)) return; this.notify(); this.arm(); }
+  async discardPending() {
+    this.clearTimer();
+    this.entries.clear();
+    this.notify();
+    // Let an active canonical transaction finish before the template is reloaded.
+    await this.active;
+  }
   async flushKey(key: string, automatic = false): Promise<boolean> {
     for (;;) {
       if (this.active) { await this.active; continue; }
@@ -129,9 +142,18 @@ export class DeferredFieldDraftCoordinator {
     }
   }
   async flush(): Promise<DeferredFieldFlushResult> {
-    const invalidKeys: string[] = [];
-    for (const key of [...this.entries.keys()]) if (!await this.flushKey(key)) invalidKeys.push(key);
-    return { accepted: invalidKeys.length === 0, invalidKeys };
+    // Map iteration visits keys appended during a commit. Recheck earlier keys
+    // too, since an initially invalid draft may have been corrected meanwhile.
+    for (;;) {
+      if (this.active) await this.active;
+      for (const [key, entry] of this.entries) {
+        if (entry.valid) await this.flushKey(key);
+      }
+      if (this.active || [...this.entries.values()].some(entry => entry.valid)) continue;
+      const invalidKeys = [...this.entries.keys()];
+      this.entries.get(invalidKeys[0])?.focus?.();
+      return { accepted: invalidKeys.length === 0, invalidKeys };
+    }
   }
   dispose() { this.clearTimer(); this.entries.clear(); this.notify(); this.listeners.clear(); }
 }

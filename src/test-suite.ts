@@ -37,6 +37,7 @@ import "./template-package/masks/packageMaskRelationships.test";
 import "./template-package/primitives/primitiveAppearance.test";
 import "./template-package/primitives/linearGradient.test";
 import "../apps/studio/src/components/template-package/quality/TemplatePackageQualityPanels.test";
+import "../packages/template-react/test/inspection/sourceProjectionEvidence.test";
 import "../apps/studio/src/quality/createTemplateFamilyVariantQualityReport.test";
 import "../apps/studio/src/fidelity/fidelityIssuePacket.test";
 import "../packages/template-browser/test/templateRepository.test";

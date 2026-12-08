@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { MoreHorizontal } from "lucide-react";
 import { formatTemplateNumberV1, formatTemplateCalendarDateV1, type TemplateFieldConfigurationV2 } from "@sleinity/template-core";
 import { type TemplateFieldFamilyVariantFieldOverrideV2 } from "@sleinity/template-core/family";
 import { useTemplateFieldSessionV2Snapshot, type ReactTemplateFieldSessionV2 } from "@sleinity/template-react";
-import { Button, FilterChip, Menu, MenuItem, Select, Status } from "../components/ui";
+import { Button, Menu, MenuItem, Select, Status } from "../components/ui";
 import { FieldRuleCardShell } from "../components/template-package/editor/FieldRuleCardShell";
 import { familyFieldIssues, readableFieldLabel, type FieldAuthoringContext } from "../field-rules/fieldAuthoring";
 import { choiceAuthoringSources } from "../field-rules/choiceAuthoring";
@@ -59,7 +58,7 @@ export function SetupFields({ session, active, onSelectVariant, onInspectVariant
   const variant = family?.variants.find((entry) => "selectedVariantId" in snapshot && entry.id === snapshot.selectedVariantId);
   const variantDisplayLabels = useMemo(() => family ? studioVariantDisplayLabels(family.variants) : {}, [family]);
   const packageValue = "basePackage" in snapshot ? snapshot.basePackage : snapshot.effectivePackage;
-  const sourceSignature = JSON.stringify(family ? family.variants.map(source => source.packageValue) : packageValue && { ...packageValue, editableFieldOrder: undefined, editableFields: packageValue.editableFields.map(({ configuration: _configuration, label: _label, controlRole: _role, ...source }) => source) });
+  const sourceSignature = JSON.stringify(family ? family.variants.map(source => source.packageValue) : packageValue && { ...packageValue, editableFieldOrder: undefined, editableFields: packageValue.editableFields.map(({ configuration: _configuration, label: _label, description: _description, controlRole: _role, ...source }) => source) });
   useEffect(() => { setUndo(null); }, [session, active, scope, scope === "variant" ? variant?.id : undefined, sourceSignature]);
   const issues = useMemo(() => family ? familyFieldIssues(family, "family" in snapshot ? snapshot.contentState : null, snapshot.sessionAssets) : [], [family, snapshot.contentState, snapshot.sessionAssets]);
   const authoringContext = useMemo<FieldAuthoringContext | undefined>(() => packageValue ? { packageValue, family, variantId: scope === "variant" ? variant?.id : undefined } : undefined, [packageValue, family, scope, variant?.id]);
@@ -157,6 +156,9 @@ export function SetupFields({ session, active, onSelectVariant, onInspectVariant
     <p className="ui-visually-hidden" aria-live="polite">{announcement}</p>
     <SetupSectionHeader
       title="Editable fields"
+      actions={<div className="studio-field-type"><Select label="Field type" value={filter} onChange={event => void changeFilter(event.target.value as Filter)}>
+        {filterOptions.map(value => <option key={value} value={value}>{value === "all" ? "All" : typeLabel(value)} · {filterCounts[value]}</option>)}
+      </Select></div>}
       meta={<span className="ui-metadata">{order.length} {order.length === 1 ? "field" : "fields"}</span>}
     />
     {error ? <p role="alert">{error}</p> : null}
@@ -164,22 +166,21 @@ export function SetupFields({ session, active, onSelectVariant, onInspectVariant
     <div className="studio-fields-toolbar">
       {scopeControl}
       {family && scope === "common" && selected && <Select label="Inspect design" value={variant?.id ?? ""} onChange={event => onInspectVariant?.(event.target.value)}>{coverageFor(selected).map(design => <option key={design.id} value={design.id}>{variantDisplayLabels[design.id] ?? design.label ?? design.packageValue.name}</option>)}</Select>}
-      <p className="ui-metadata" role="status">{fieldEdits?.dirty ? "Unapplied changes" : acceptedChanges ? "Changes applied · Save in Review" : "Configuration unchanged"}</p>
+      {(fieldEdits?.dirty || acceptedChanges) && <p className="ui-metadata" role="status">{fieldEdits?.dirty ? "Unapplied changes" : "Changes applied · Save in Review"}</p>}
       {undo && <Button size="small" variant="quiet" onClick={() => void undoOrder()}>Undo reorder</Button>}
       {filter !== "all" && <p className="ui-metadata">Show all to drag reorder. Menu actions use the full field order.</p>}
-      <div className="studio-field-filter-row"><div className="studio-field-filter-select"><Select label="Field type" value={filter} onChange={event => void changeFilter(event.target.value as typeof filter)}>{filterOptions.map(value => <option key={value} value={value}>{value === "all" ? "All" : typeLabel(value)} · {filterCounts[value]}</option>)}</Select></div><div className="studio-field-filters" aria-label="Field filters">{filterOptions.map((value) => <FilterChip key={value} selected={filter === value} count={filterCounts[value]} label={value === "all" ? "All" : typeLabel(value)} onClick={() => void changeFilter(value)} />)}</div>
-      </div>
+
     </div>
     <div role="list" aria-label="Editable fields" className="studio-field-rule-list studio-field-rule-list--cards">{visibleOrder.map((id) => {
       const index = order.indexOf(id); const field = fieldFor(id); if (!field) return null;
       const coverage = coverageFor(id); const override = variant?.fieldOverrides?.[id]; const attention = hasAttention(id); const fieldPresent = packageValue.editableFields.some((entry) => entry.id === id);
       const expanded = editing === id;
-      const hasOverrides = Boolean(override && (Object.keys(override.configuration ?? {}).length || "label" in override || "controlRole" in override));
+      const hasOverrides = Boolean(override && (Object.keys(override.configuration ?? {}).length || "label" in override || "description" in override || "controlRole" in override));
       return <FieldRuleCardShell key={id} fieldId={id} identity={field.id} title={displayLabel(field)} typeLabel={typeLabel(field.type)} summary={ruleSummary(field, scope === "variant" ? override : undefined, attention, packageValue.editableFields.find(source => source.id === id)?.defaultValue)} selected={selected === id} expanded={expanded} configurable
         statuses={[...(attention ? [{ label: "Needs attention", tone: "attention" as const }] : []),  ...(scope === "variant" && (!fieldPresent || hasOverrides) ? [{ label: fieldPresent ? "Overridden" : "Unavailable", tone: fieldPresent ? "neutral" as const : "attention" as const }] : [])]}
         onSelect={() => void toggleField(id)} reorderLabel={order.length > 1 && filter === "all" ? `Reorder ${field.label ?? id}` : undefined}
         onDragStart={order.length > 1 && filter === "all" ? (event) => { setDragged(id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", id); } : undefined} onDragEnd={() => { setDragged(null); setDropTarget(null); }} onDragOver={(event) => { event.preventDefault(); setDropTarget(id); }} onDrop={(event) => drop(event, id)} dropBefore={dropTarget === id && dragged !== id}
-        reorderActions={order.length > 1 ? <Menu label={<MoreHorizontal size={18} />} accessibleLabel={`Reorder options for ${field.label ?? id}`}>{index > 0 && <MenuItem onClick={() => void move(id, index - 1)}>Before {displayLabel(fieldFor(order[index - 1])!)} · position {index}</MenuItem>}{index < order.length - 1 && <MenuItem onClick={() => void move(id, index + 1)}>After {displayLabel(fieldFor(order[index + 1])!)} · position {index + 2}</MenuItem>}{index > 0 && <MenuItem onClick={() => void move(id, 0)}>Move to first · position 1</MenuItem>}{index < order.length - 1 && <MenuItem onClick={() => void move(id, order.length - 1)}>Move to last · position {order.length}</MenuItem>}</Menu> : undefined}
+        reorderActions={order.length > 1 ? <Menu trigger="ellipsis" accessibleLabel={`Reorder options for ${field.label ?? id}`}>{index > 0 && <MenuItem onClick={() => void move(id, index - 1)}>Before {displayLabel(fieldFor(order[index - 1])!)} · position {index}</MenuItem>}{index < order.length - 1 && <MenuItem onClick={() => void move(id, index + 1)}>After {displayLabel(fieldFor(order[index + 1])!)} · position {index + 2}</MenuItem>}{index > 0 && <MenuItem onClick={() => void move(id, 0)}>Move to first · position 1</MenuItem>}{index < order.length - 1 && <MenuItem onClick={() => void move(id, order.length - 1)}>Move to last · position {order.length}</MenuItem>}</Menu> : undefined}
         content={<>
         {family && <details className="studio-field-coverage"><summary>Used in {coverage.length === 1 ? variantDisplayLabels[coverage[0].id] ?? coverage[0].label : `${coverage.length} designs`}</summary>{coverage.map(design => <Button key={design.id} size="small" variant="quiet" onClick={() => scope === "common" ? onInspectVariant?.(design.id) : void changeScope(`design:${design.id}`)}>{variantDisplayLabels[design.id] ?? design.label ?? design.packageValue.name}</Button>)}</details>}
         {scope === "common" && issues.filter(issue => issue.fieldId === id).map((issue, index) => <p className={issue.severity === "warning" ? "ui-field__warning" : "ui-field__error"} key={`${issue.variantId}:${issue.code}:${index}`}><Button size="small" variant="quiet" onClick={() => { if (issue.variantId) void changeScope(`design:${issue.variantId}`); }}>{issue.design}</Button>: {issue.message}</p>)}

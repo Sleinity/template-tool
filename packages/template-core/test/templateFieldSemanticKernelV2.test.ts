@@ -373,6 +373,39 @@ assert(!materialized.exportReady && materialized.pendingRenderValidation.some((i
 assert(JSON.stringify(packageValue) === packageSnapshot && JSON.stringify(allState) === stateSnapshot, "Materialization must not mutate package or content inputs.");
 assert(JSON.stringify(materialized) === JSON.stringify(repeated), "Repeated materialization should be deterministic.");
 assert(materialized.materializationRevision === repeated.materializationRevision, "Equivalent materialization should retain one deterministic revision identity.");
+{
+  const freeze = <T,>(value: T): T => {
+    if (value && typeof value === "object") {
+      Object.values(value).forEach(freeze);
+      Object.freeze(value);
+    }
+    return value;
+  };
+  const frozen = freeze(structuredClone(packageValue));
+  const canonicalJSON = (value: unknown): string => JSON.stringify(value, (_key, child) =>
+    child && typeof child === "object" && !Array.isArray(child)
+      ? Object.fromEntries(Object.entries(child).sort(([left], [right]) => left.localeCompare(right)))
+      : child);
+  const priorRevision = (basePackage: TemplatePackageV2, contentState: TemplateFieldContentStateV1) => {
+    const json = canonicalJSON({ basePackage, contentState });
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < json.length; index++) {
+      hash = Math.imul(hash ^ json.charCodeAt(index), 0x01000193);
+    }
+    return `field-materialization-v1:${(hash >>> 0).toString(16).padStart(8, "0")}`;
+  };
+  for (const state of [initialState, allState, { ...allState, revision: allState.revision + 1 }]) {
+    const result = materializeTemplateFieldContentV2(frozen, state);
+    assert(result.materializationRevision === priorRevision(frozen, state), "Reusing an immutable fingerprint must preserve the historical revision.");
+    assert(JSON.stringify(result) === JSON.stringify(materializeTemplateFieldContentV2(packageValue, state)), "Cached and uncached materialization stay equivalent.");
+  }
+  const mutable = Object.freeze(structuredClone(packageValue));
+  const beforeEdit = materializeTemplateFieldContentV2(mutable, allState);
+  mutable.nodes["58:60"].bounds.relative.width += 1;
+  const afterEdit = materializeTemplateFieldContentV2(mutable, allState);
+  assert(afterEdit.materializationRevision !== beforeEdit.materializationRevision &&
+    afterEdit.materializationRevision === priorRevision(mutable, allState), "A shallow freeze cannot cache a mutable child fingerprint.");
+}
 const layoutChangedPackage = structuredClone(packageValue);
 layoutChangedPackage.nodes["58:60"].bounds.relative.width += 1;
 const layoutChangedMaterialization = materializeTemplateFieldContentV2(layoutChangedPackage, allState);

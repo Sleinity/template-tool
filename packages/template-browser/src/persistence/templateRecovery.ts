@@ -144,15 +144,22 @@ export function createIndexedDbTemplateRecoveryRepository(): TemplateRecoveryRep
         const next = update((await request<RecoverySlot | undefined>(store.get(keyId(key)))) ?? null);
         const refs = tx.objectStore(ASSET_REFERENCE_STORE);
         const previous = await request<SavedAssetReference[]>(refs.index('templateId').getAll(owner(key)));
-        const hashes = next.payload?.assetReferences ?? [];
-        for (const ref of previous) refs.delete(ref.id);
-        for (const asset of assets) if (hashes.includes(asset.hash)) tx.objectStore(ASSET_STORE).put(asset);
-        for (const hash of hashes) refs.put({ id: `${owner(key)}:${hash}`, templateId: owner(key), hash } satisfies SavedAssetReference);
-        const managed = await request<ManagedFontRecord[]>(tx.objectStore(MANAGED_FONT_STORE).getAll());
+        const hashes = new Set(next.payload?.assetReferences ?? []);
+        const retained = new Set(previous.map(ref => ref.hash));
+        for (const asset of assets) if (hashes.has(asset.hash)) tx.objectStore(ASSET_STORE).put(asset);
+        for (const hash of hashes) {
+          if (!retained.has(hash)) refs.put({ id: `${owner(key)}:${hash}`, templateId: owner(key), hash } satisfies SavedAssetReference);
+        }
+        const unowned: string[] = [];
         for (const ref of previous) {
-          if (hashes.includes(ref.hash)) continue;
-          const owners = await request<IDBValidKey[]>(refs.index('hash').getAllKeys(ref.hash));
-          if (!owners.length && !managed.some(font => font.assetHash === ref.hash)) tx.objectStore(ASSET_STORE).delete(ref.hash);
+          if (hashes.has(ref.hash)) continue;
+          refs.delete(ref.id);
+          if (await request(refs.index('hash').count(ref.hash)) === 0) unowned.push(ref.hash);
+        }
+        if (unowned.length) {
+          const managed = await request<ManagedFontRecord[]>(tx.objectStore(MANAGED_FONT_STORE).getAll());
+          const fonts = new Set(managed.map(font => font.assetHash));
+          for (const hash of unowned) if (!fonts.has(hash)) tx.objectStore(ASSET_STORE).delete(hash);
         }
         store.put(next); await done; return next;
       } catch (error) { try { tx.abort(); } catch {} await done.catch(() => {}); throw error; }

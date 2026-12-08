@@ -46,6 +46,7 @@ export interface AppShellProps {
   children: ReactNode;
   workspaceMinimum?: 768;
   workspaceMessage?: ReactNode;
+  workspaceReturn?: ReactNode;
   mainLabel?: string;
   className?: string;
 }
@@ -56,6 +57,7 @@ export function AppShell({
   children,
   workspaceMinimum,
   workspaceMessage,
+  workspaceReturn,
   mainLabel = "Main content",
   className,
 }: AppShellProps) {
@@ -94,14 +96,14 @@ export function AppShell({
                   {workspaceMessage ??
                     "Open this workspace on a screen at least 768 pixels wide. Template details and navigation remain available on smaller screens."}
                 </p>
-                <a
+                {workspaceReturn ?? <a
                   className="ui-button"
                   data-size="medium"
                   data-variant="secondary"
                   href="/templates"
                 >
-                  Templates
-                </a>
+                  Back to Library
+                </a>}
               </section>
             ) : null}
           </main>

@@ -1,5 +1,13 @@
 # Property-Authority Inventory
 
+## Exporter 0.6.2 qualification — 2026-11-26
+
+Validated 0.6.2 geometry has the same import authority as RC.2. Current canonical edits and clears own runtime geometry. [Decision](decisions/0101-exporter-062-qualification.md) · [Qualification results](../../tools/figma-exporter/docs/qualification-062.md)
+
+## RC.2 import geometry authority (E5b)
+
+Exact Figma exporter RC.2 alone may select captured local geometry at source normalization, package-wide, under [ADR 0100](decisions/0100-rc2-axis-aligned-geometry-and-png-viewport.md). Canonical bounds/sizing/canvas become current authority; `extensions.geometryNormalization` retains original and selected import history. It never reapplies source values during edits/reset/reload. Explicit null canonical limits clear captured limits. Whole-package unsupported geometry retains legacy values with warnings. Raw page AABBs/render bounds remain separate observations. PNG logical content and integer pixel viewport are distinct; background ownership is unchanged. Old versions retain their existing resolution. Live RC.2 qualification is pending.
+
 ## SDK 2.0 host release certification — 2026-10-16
 
 [The host-delivery report](../architecture/sdk-host-onboarding.md) and [current candidate packet](../architecture/evidence/sdk-host-release-20261016d/certification.json) record GO for immutable `sdk-2-host-20261016d`: macOS/Linux npm/pnpm acceptance, 24 stable captures, 12 renderer, three scene and 12 settlement comparisons, with individual current stored-source review. D corrects publication-context documentation labels; SDK code/declarations and starter bytes are identical to C. Published 1.0.0 and prior packets remain unchanged. All 285 protected identities remain unchanged; no renderer/API/schema change or reference promotion occurred. The intended tag is `sdk-v2.0.0`; publication/tagging and registry round-trip verification remain separately approved operations.

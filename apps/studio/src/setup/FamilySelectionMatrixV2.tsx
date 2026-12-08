@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { DesignThumbnail } from "./DesignThumbnail";
-import { Eye, GripVertical, MoreHorizontal, Plus } from "lucide-react";
+import { Eye, GripVertical, Plus } from "lucide-react";
 import {
   applyTemplateFieldFamilySelectionMutationV2,
   getTemplateFieldFamilyEditorControlOrderV2,
@@ -326,7 +326,7 @@ export function FamilySelectionMatrixV2({
                         }}>Save</Button>
                       </div>
                     ) : <span>{group.title}</span>}
-                    <Menu label={<MoreHorizontal size={15} />} accessibleLabel={`Actions for ${group.title || "design selector"}`}>
+                    <Menu trigger="ellipsis" accessibleLabel={`Actions for ${group.title || "design selector"}`}>
                       <MenuItem onClick={() => setRenamingProperty({ id: group.id, value: group.title })}>Rename selector</MenuItem>
                       <MenuItem onClick={() => setEditingValuesFor(editingValuesFor === group.id ? null : group.id)}>Edit options</MenuItem>
                       <MenuItem destructive onClick={() => {
@@ -425,7 +425,7 @@ export function FamilySelectionMatrixV2({
                   {addingProperty ? <div className="studio-design-collection__draft-cell"><span>Set after naming</span></div> : null}
                     <div className="family-property-table__actions">
                       <Button size="small" variant="quiet" leadingIcon={<Eye size={15} />} disabled={Boolean(draftFamily)} onClick={() => onPreviewVariant?.(variant.id)}>Preview</Button>
-                      <Menu label={<MoreHorizontal size={16} />} accessibleLabel={`Actions for ${labels[variant.id]}`}>
+                      <Menu trigger="ellipsis" accessibleLabel={`Actions for ${labels[variant.id]}`}>
                         <MenuItem onClick={() => onReplaceVariant?.(variant.id)}>Replace design</MenuItem>
                         {index > 0 ? <MenuItem onClick={() => onMoveVariant?.(variant.id, index - 1)}>Move earlier</MenuItem> : null}
                         {index < displayed.variants.length - 1 ? <MenuItem onClick={() => onMoveVariant?.(variant.id, index + 1)}>Move later</MenuItem> : null}

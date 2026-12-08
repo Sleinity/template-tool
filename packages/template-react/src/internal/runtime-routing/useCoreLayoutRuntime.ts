@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TemplatePackageV1 } from "@sleinity/template-core";
-import { createCanonicalSceneGraph, type CanonicalSceneGraphV1 } from "@sleinity/template-core";
+import type { CanonicalSceneGraphV1 } from "@sleinity/template-core";
+import { createRendererLayoutScene } from "@sleinity/template-core/renderer-internal";
 import { createCoreLayoutRoute } from "./createCoreLayoutRoute";
 import { settleCoreLayout } from "./settleCoreLayout";
 import type { CoreLayoutRouteV1, CoreLayoutSettlementV1, IntrinsicTextMeasurementV1, RenderedTextLineObservationV1 } from "./types";
@@ -82,7 +83,7 @@ export function useCoreLayoutRuntime(packageValue: TemplatePackageV1): CoreLayou
   const [fontEpoch, setFontEpoch] = useState(0);
   const [measurements, setMeasurements] = useState<Record<string, IntrinsicTextMeasurementV1>>({});
   const [textLineObservations, setTextLineObservations] = useState<Record<string, RenderedTextLineObservationV1>>({});
-  const scene = useMemo(() => createCanonicalSceneGraph(packageValue).graph, [packageValue]);
+  const scene = useMemo(() => createRendererLayoutScene(packageValue), [packageValue]);
   const packageSignature = useMemo(() => stableSignature(renderSemanticRevisionInput(scene)), [scene]);
   const fontSignature = packageRuntimeFontSignature(packageValue);
   const revision = `${packageSignature}|${stableSignature(fontSignature)}`;

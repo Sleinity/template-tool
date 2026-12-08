@@ -1,3 +1,4 @@
+import type { TemplateSessionFieldStateV2 } from "./templateSessionV2";
 import type {
   EditableFieldDefinitionV2,
   FieldLayoutEvidenceV1,
@@ -61,4 +62,35 @@ export function invalidateRuntimeFieldEvidence(validationByField: Map<string, Fi
   for (const [fieldId, validation] of validationByField) {
     if (validation.state !== "inactive") validationByField.delete(fieldId);
   }
+}
+
+/** A readiness publication can change line evidence, but cannot change canonical field values. */
+export function fieldsWithCurrentEvidence(
+  fields: readonly TemplateSessionFieldStateV2[],
+  published: ReadonlyMap<string, FieldRenderValidationStatusV1>,
+  requirements: readonly { fieldId: string }[],
+  pendingReason: string,
+  retainUnrequired: boolean,
+): readonly TemplateSessionFieldStateV2[] {
+  if (!requirements.length && !published.size && fields.every(field => field.renderValidation.state === "not-required")) return fields;
+  const requiredIds = new Set(requirements.map(item => item.fieldId));
+  let updated: TemplateSessionFieldStateV2[] | undefined;
+  for (const [index, field] of fields.entries()) {
+    const previous = field.renderValidation;
+    let current = published.get(field.descriptor.id);
+    if (!current) {
+      if (requiredIds.has(field.descriptor.id)) {
+        if (previous.state === "pending" && previous.contentRevision === field.contentRevision && previous.reason === pendingReason) continue;
+        current = { state: "pending", contentRevision: field.contentRevision, reason: pendingReason };
+      } else {
+        if (retainUnrequired || previous.state === "not-required") continue;
+        current = { state: "not-required" };
+      }
+    }
+    if (current !== previous) {
+      updated ??= fields.slice();
+      updated[index] = { ...field, renderValidation: current };
+    }
+  }
+  return updated ?? fields;
 }

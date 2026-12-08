@@ -2,11 +2,16 @@ import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { parseArgs } from "node:util";
 import { loadRuntimePackageDefinitions } from "./sdk-runtime-manifest.mjs";
 import { loadSdkEntryPointInventory } from "./sdk-entry-points.mjs";
 
 const root = process.cwd();
-const output = await mkdtemp(path.join(os.tmpdir(), "template-sdk-pack-"));
+const { values } = parseArgs({ options: { archives: { type: "string" } } });
+const suppliedArchives = values.archives !== undefined;
+const output = suppliedArchives
+  ? path.resolve(values.archives)
+  : await mkdtemp(path.join(os.tmpdir(), "template-sdk-pack-"));
 const packages = (await loadRuntimePackageDefinitions(root)).map(
   (item) => item.directory,
 );
@@ -24,15 +29,17 @@ const forbidden = [
 ];
 
 try {
-  for (const packageName of packages) {
-    const cwd = path.join(root, "packages", packageName);
-    const packed = spawnSync(
-      pnpmExecutable,
-      ["pack", "--pack-destination", output],
-      { cwd, encoding: "utf8" },
-    );
-    if (packed.status !== 0) {
-      throw new Error(`Packing ${packageName} failed:\n${packed.stderr || packed.stdout}`);
+  if (!suppliedArchives) {
+    for (const packageName of packages) {
+      const cwd = path.join(root, "packages", packageName);
+      const packed = spawnSync(
+        pnpmExecutable,
+        ["pack", "--pack-destination", output],
+        { cwd, encoding: "utf8" },
+      );
+      if (packed.status !== 0) {
+        throw new Error(`Packing ${packageName} failed:\n${packed.stderr || packed.stdout}`);
+      }
     }
   }
   const archives = (await readdir(output)).filter((file) => file.endsWith(".tgz"));
@@ -265,5 +272,5 @@ try {
       .join(", ")}.`,
   );
 } finally {
-  await rm(output, { recursive: true, force: true });
+  if (!suppliedArchives) await rm(output, { recursive: true, force: true });
 }

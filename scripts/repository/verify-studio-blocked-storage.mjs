@@ -1,4 +1,4 @@
-/** Controlled Studio failures, separate from the real native-upgrade probe. */
+import { openFreshDecision } from "../studio-product/editorial-controls.mjs";
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,7 +25,7 @@ try {
   await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.getByRole('button',{name:'Retry save',exact:true}).waitFor();assert.equal(await page.getByLabel('Template name').inputValue(),'Blocked retry');
   await page.evaluate(async()=>{(await import('/src/workspace/studioRecords.ts')).studioRecords.saveTemplate=window.originalSaveTemplate;});await page.getByRole('button',{name:'Retry save',exact:true}).click();await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
   await page.evaluate(async()=>{const r=(await import('/src/workspace/studioRecords.ts')).studioRecords;const {TemplateStorageBlockedError}=await import('/@fs/Users/niels/Documents/Projects/template-tool/packages/template-browser/src/persistence.ts');window.originalResolve=r.resolve;let failed=false;r.resolve=async route=>{if(!failed){failed=true;throw new TemplateStorageBlockedError('template-package-platform',5);}return window.originalResolve(route);};});
-  await page.getByRole('button',{name:'Create output',exact:true}).click();await page.getByRole('button',{name:'Retry',exact:true}).waitFor();await page.getByRole('button',{name:'Retry',exact:true}).click();await page.getByLabel('Headline',{exact:true}).waitFor();
+  await page.getByRole('button',{name: /^Create output(?: · |$)/}).click();await page.getByRole('button',{name:'Retry',exact:true}).waitFor();await page.getByRole('button',{name:'Retry',exact:true}).click();await page.getByLabel('Headline',{exact:true}).waitFor();
   await page.evaluate(async()=>{(await import('/src/workspace/studioRecords.ts')).studioRecords.resolve=window.originalResolve;});
   const inspect=()=>page.evaluate(async({id,kind})=>(await import('/src/workspace/studioRecords.ts')).studioRecords.recovery.inspect({kind,templateId:id}),{id:template.id,kind});
   await page.getByLabel('Headline',{exact:true}).waitFor();
@@ -40,7 +40,7 @@ try {
   await page.getByRole('button',{name:'Back to Library',exact:true}).click();await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
   const modes=[];
   for(const mode of ['resume','fresh']) {
-   await page.getByRole('button',{name:'Create output',exact:true}).click();await page.getByRole('heading',{name:'Continue your draft?',exact:true}).waitFor();
+   await openFreshDecision(page);await page.getByRole('heading',{name:'Continue your draft?',exact:true}).waitFor();
    await page.evaluate(async()=>{const r=(await import('/src/workspace/studioRecords.ts')).studioRecords;const {TemplateStorageBlockedError}=await import('/@fs/Users/niels/Documents/Projects/template-tool/packages/template-browser/src/persistence.ts');window.originalBegin=r.beginOutput;window.retryModes=[];let reject=true;r.beginOutput=async(record,mode)=>{window.retryModes.push(mode);if(reject){reject=false;throw new TemplateStorageBlockedError('template-package-platform',5);}return window.originalBegin(record,mode);};});
    await page.getByRole('button',{name:mode==='resume'?'Continue draft':'Start from scratch',exact:true}).click();await page.getByRole('button',{name:'Retry',exact:true}).waitFor();
    await page.getByRole('button',{name:'Retry',exact:true}).click();await page.getByLabel('Headline',{exact:true}).waitFor();
@@ -49,7 +49,7 @@ try {
    await page.evaluate(async()=>{(await import('/src/workspace/studioRecords.ts')).studioRecords.beginOutput=window.originalBegin;});
    await page.getByLabel('Headline',{exact:true}).fill('Latest retry value');await page.getByRole('button',{name:'Back to Library',exact:true}).click();await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
   }
-  await page.getByRole('button',{name:'Create output',exact:true}).click();await page.getByRole('button',{name:'Continue draft',exact:true}).click();await page.getByLabel('Headline',{exact:true}).waitFor();
+  await page.getByRole('button',{name:/^Continue draft · /}).click();await page.getByLabel('Headline',{exact:true}).waitFor();
   await page.evaluate(async()=>{const r=(await import('/src/workspace/studioRecords.ts')).studioRecords.recovery;const {TemplateStorageBlockedError,TemplateRecoveryCleanupError}=await import('/@fs/Users/niels/Documents/Projects/template-tool/packages/template-browser/src/persistence.ts');window.originalComplete=r.complete; r.exportAndComplete=async(lease,capture)=>{await capture();throw new TemplateRecoveryCleanupError(new TemplateStorageBlockedError('template-package-platform',5));};let reject=true;r.complete=async lease=>{if(reject){reject=false;throw new TemplateStorageBlockedError('template-package-platform',5);}return window.originalComplete(lease);};});
   let downloads=0;page.on('download',()=>downloads++);const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export PNG',exact:true}).click();await download;await page.getByRole('button',{name:'Retry cleanup',exact:true}).waitFor();
   await page.getByRole('button',{name:'Retry cleanup',exact:true}).click();await page.getByText('Local storage is blocked. Close other tabs or windows of this app, then retry.',{exact:true}).waitFor();

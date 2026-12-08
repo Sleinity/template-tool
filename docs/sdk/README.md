@@ -14,6 +14,8 @@ This describes the **SDK 2.0.1 contract**. A version label, packing or local cer
 | Canonical package schema | 2.2 |
 | Reference host | React 19, React DOM 19, TypeScript, modern browser |
 
+For the next SDK candidate, see [SDK 2.1.0 compatibility notes](SDK_2_1_0_RELEASE_NOTES.md). Existing 0.6.1 ZIPs can be opened directly. Re-export with 0.6.2 when you want its additional source evidence and have a compatible SDK.
+
 ## Start here
 
 [Consolidated changelog](CHANGELOG.md) covers recorded SDK releases and compatibility changes.

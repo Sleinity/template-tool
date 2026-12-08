@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { Ellipsis } from "lucide-react";
 import { cx } from "./utils";
 
 type SurfaceElement = "div" | "section" | "aside" | "article";
@@ -58,21 +59,23 @@ export function Disclosure({
 
 export function Menu({
   label,
+  trigger = "label",
   accessibleLabel,
   children,
   className,
   panelRole = "menu",
   panelLabel,
   disabled = false,
+  onOpen,
   onClose,
-}: {
-  label: ReactNode;
+}: ({ trigger?: "label"; label: ReactNode } | { trigger: "ellipsis"; label?: never }) & {
   accessibleLabel: string;
   children: ReactNode;
   className?: string;
   panelRole?: "menu" | "group";
   panelLabel?: string;
   disabled?: boolean;
+  onOpen?(): void;
   onClose?(): void;
 }) {
   const [open, setOpen] = useState(false);
@@ -190,14 +193,19 @@ export function Menu({
         ref={triggerRef}
         type="button"
         className="ui-menu__trigger"
+        data-variant={trigger}
         aria-label={accessibleLabel}
         aria-haspopup={panelRole === "menu" ? "menu" : undefined}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         disabled={disabled}
-        onClick={() => open ? close() : setOpen(true)}
+        onClick={() => {
+          if (open) { close(); return; }
+          onOpen?.();
+          setOpen(true);
+        }}
       >
-        {label}
+        {trigger === "ellipsis" ? <Ellipsis size={16} aria-hidden="true" /> : label}
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(

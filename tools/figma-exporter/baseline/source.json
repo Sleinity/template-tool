@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-22",
+  "archiveName": "Template-package-exporter-source.zip",
+  "archiveBytes": 40909,
+  "archiveSha256": "6437664b7d139770b3b4fd98a1009ff9c304b2b29d67d657ec165e3282fc9570",
+  "exporterVersion": "0.6.1",
+  "originalBuildRecovered": false,
+  "members": {
+    "code.ts": {
+      "bytes": 102630,
+      "sha256": "38781aba6dba329c1e75a4edad45085b2249cef85e338099762359cfbc293929"
+    },
+    "manifest.json": {
+      "bytes": 409,
+      "sha256": "c7022397fc78759a9e36ffba58372c3dee9628acb1128ef1f42b6388c58c1af2"
+    },
+    "product-brief.md": {
+      "bytes": 2758,
+      "sha256": "0bdefd3be533448272bf7c784bd09514243cc794f8f87169639968a3663aba11"
+    },
+    "ui.html": {
+      "bytes": 65758,
+      "sha256": "ba00e202d0b2ba4bd14da6225beda499dde620e6b2f11cee03a9166fce813b75"
+    }
+  },
+  "developmentManifestChanges": {
+    "name": "Adds development suffix",
+    "isTool": "Omitted: source tool-host flag is not part of the documented classic plugin manifest; no exporter code changes.",
+    "networkAccess": "Explicitly denies external network access; the supplied exporter uses local Figma APIs and no fetch calls."
+  },
+  "workingSourceChanges": [
+    "Two leading comment lines clarify reconstructed project ownership; runtime source unchanged."
+  ]
+}

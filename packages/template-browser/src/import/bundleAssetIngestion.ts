@@ -47,23 +47,16 @@ function diagnostic(
   };
 }
 
-function bytesFromBuffer(buffer: ArrayBuffer): Uint8Array {
-  return new Uint8Array(buffer);
-}
-
-async function sha256(bytes: Uint8Array): Promise<string> {
+async function sha256(buffer: ArrayBuffer): Promise<string> {
   if (globalThis.crypto?.subtle) {
-    const digest = await globalThis.crypto.subtle.digest(
-      "SHA-256",
-      Uint8Array.from(bytes).buffer,
-    );
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
     return Array.from(new Uint8Array(digest))
       .map((value) => value.toString(16).padStart(2, "0"))
       .join("");
   }
 
   let hash = 2166136261;
-  for (const value of bytes) {
+  for (const value of new Uint8Array(buffer)) {
     hash ^= value;
     hash = Math.imul(hash, 16777619);
   }
@@ -235,8 +228,8 @@ export async function ingestLoadedSourceBundleAssets(
       continue;
     }
 
-    const bytes = bytesFromBuffer(read.value);
-    const hash = manifestEntry.hash ?? asset.hash ?? (await sha256(bytes));
+    const bytes = new Uint8Array(read.value);
+    const hash = manifestEntry.hash ?? asset.hash ?? (await sha256(read.value));
     const mimeType =
       manifestEntry.mimeType ??
       asset.mimeType ??

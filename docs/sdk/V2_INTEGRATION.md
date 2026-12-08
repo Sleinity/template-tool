@@ -1,17 +1,21 @@
 # V2 integration — current contract
 
 <!-- delivery-context:start -->
-This guide describes the current source contract. The fixed-train workspace packages are
-2.0.1, a published bugfix release with functional archive acceptance. Published
-1.0.0 and earlier archives describe different supported host contracts. Verify archive hashes and delivery
-provenance. [Installation](INSTALLATION.md), [release preparation](RELEASE_PREPARATION.md)
+This guide describes the SDK 2.1.0 candidate. SDK 2.0.1 is the published
+comparison for existing V2 hosts. Verify archive hashes and delivery provenance. [Installation](INSTALLATION.md), [release preparation](RELEASE_PREPARATION.md)
 and [2.0 migration](SDK_2_0_MIGRATION.md) distinguish those states.
 <!-- delivery-context:end -->
 
 The tested release baseline is exporter **0.6.1**, specifically Now Hiring,
 Cover and Carrousel in the hash-gated `sdk-061` profile. Those ZIPs declare
 source schema `1.0`; the source reader and V1-to-V2 normalization remain necessary.
-Current canonical packages use schema `2.2`. ZIP admission requires source schema `1.0` and `source.pluginVersion === "0.6.1"`; missing, malformed and other versions block before asset persistence and font linking. Raw evidence remains available.
+Current canonical packages use schema `2.2`. ZIP admission accepts source
+schema `1.0` from exporters 0.6.1, 0.6.2-rc.1, 0.6.2-rc.2 and 0.6.2. The
+importer validates the capture contract and asset manifest for the 0.6.2
+builds before asset persistence or font linking. Raw evidence remains
+available. Host import screens can use the SDK diagnostic severity to
+distinguish the informational asset-size recommendation from findings
+that need review.
 
 For the complete runnable workflow, start with [host onboarding](QUICKSTART.md), [implementation](HOST_IMPLEMENTATION.md) and [features](FEATURES.md). The sections below are focused API recipes.
 

@@ -76,7 +76,7 @@ function projectChecked(input: ProjectionInput): Projection {
         throw new ProjectionContractError('Unsupported Family structure.');
     const snapshot = freeze(structuredClone(input));
     const single = snapshot.kind === 'single';
-    const fields = single ? snapshot.packageValue.editableFields.map(field => optional(field, ['id', 'type', 'label', 'controlRole', 'configuration']) as TemplateFieldConfigurationV2) : snapshot.family.fields;
+    const fields = single ? snapshot.packageValue.editableFields.map(field => optional(field, ['id', 'type', 'label', 'description', 'controlRole', 'configuration']) as TemplateFieldConfigurationV2) : snapshot.family.fields;
     const variants = single ? [{ id: snapshot.packageValue.packageId, sourcePackage: snapshot.packageValue }] : snapshot.family.variants.map(variant => ({
         id: variant.id, sourcePackage: variant.packageValue,
         ...optional(variant, ['label', 'fieldOverrides', 'editableFieldOrder', 'groupAssignments']),

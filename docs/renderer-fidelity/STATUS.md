@@ -1,5 +1,25 @@
 # Renderer Fidelity Status
 
+## Rapid V2 output editing
+
+[ADR 0102](decisions/0102-reuse-v2-definitions-during-content-edits.md) reuses validated immutable definitions while retaining the existing materialization revision and rendering authorities. See [Studio editing evidence](../architecture/studio-rapid-editing.md) for paired browser results and remaining fidelity checks.
+
+## Exporter 0.6.2 qualification — 2026-11-26
+
+Car landscape white has a real paired ZIP qualification. The complete release gate is pending. [Decision](decisions/0101-exporter-062-qualification.md) · [Qualification results](../../tools/figma-exporter/docs/qualification-062.md)
+
+## E5b RC.2 geometry integration — unpublished, 2026-11-24
+
+[ADR 0100](decisions/0100-rc2-axis-aligned-geometry-and-png-viewport.md), [the contract](../../tools/figma-exporter/docs/e5b-contract.md) and [handoff](../../tools/figma-exporter/docs/e5b-handoff.md) define exact `0.6.2-rc.2` source normalization. An entirely eligible axis-aligned package uses captured local sizes, direct-parent origins and precise limits; unsupported transforms/context retain the whole legacy projection with warnings. Invalid evidence blocks before asset storage. Canonical edits remain authoritative. PNG uses exact logical content and ceil-sized pixel viewports at ratio 1. Background ownership and existing visual owners remain unchanged.
+
+Seven retained 0.6.1/RC.1 packages have exact frozen/current canonical, scene and resolved-tree parity. RC.1 archives and source receipts stay immutable; prospective RC.2 probes and current browser lifecycle checks are synthetic. **Live RC.2 source/PNG qualification remains pending; release certification is NO-GO.** Matrix 2's original source is gone; the exact historical Carrousel ZIP is missing. No fixture, approved reference, tolerance, public API/schema or published SDK artifact changes are authorized. Current-run commands, limitations and performance costs are in [the evidence ledger](../../tools/figma-exporter/docs/evidence/e5b/README.md).
+
+## Exporter 0.6.2 RC admission — unpublished candidate, 2026-11-23
+
+[ADR 0099](decisions/0099-unpublished-exporter-062-rc-admission.md) and [the E5a handoff](../../tools/figma-exporter/docs/e5a-handoff.md) record a coordinated exact source boundary for 0.6.1 and 0.6.2-rc.1. RC capture envelopes and indexed ZIP resource closure are checked before adaptation/storage; native SOLID provenance records the actual producer. Existing property predicates, owners, canonical schemas and public APIs stay unchanged. Capture extensions remain unmapped evidence. Published packages are unchanged.
+
+Local automated/browser results are separate from source certification, which remains **NO-GO**. Fresh RC exports/source-led lifecycle review are pending; Matrix 2's original source no longer exists by user confirmation. Its archived ZIP is regression evidence only. The exact hash-gated Carrousel archive is missing, blocking the complete historical renderer/scene/settlement gate. No replacement source, gate narrowing, golden or tolerance change is authorized.
+
 ## SDK 2.0.0 published and verified — 2026-10-16
 
 [The public Release](https://github.com/Sleinity/template-tool/releases/tag/sdk-v2.0.0)

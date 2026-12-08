@@ -30,6 +30,10 @@ on:
         default: false
         type: boolean
 
+concurrency:
+  group: sdk-release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   actions: read
   contents: write
@@ -67,10 +71,18 @@ jobs:
         run: pnpm exec playwright install chromium
       - run: node scripts/repository/verify-template-editor-reference.mjs --archives "$SDK_CERTIFIED_ARCHIVES"
       - run: node scripts/repository/verify-template-family-reference.mjs --archives "$SDK_CERTIFIED_ARCHIVES"
-      - run: pnpm release
+      - name: Publish the frozen SDK 2.1.0 archives without rebuilding
+        if: env.SDK_VERSION == '2.1.0'
+        run: node scripts/release-delivery/publish-frozen.mjs publish "$SDK_CERTIFIED_ARCHIVES"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SDK_RELEASE_FROZEN_SHA256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
+      - if: env.SDK_VERSION != '2.1.0'
+        run: pnpm release
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Retain published package tags
+        if: env.SDK_VERSION != '2.1.0'
         run: |
           git tag --list '@sleinity/*' | while IFS= read -r tag; do
             git push origin "refs/tags/${tag}:refs/tags/${tag}"
@@ -154,6 +166,11 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TEMPLATE_RUNTIME_RELEASE_VERSION: ${{ env.SDK_VERSION }}
+      - name: Compare registry downloads to the frozen SDK 2.1.0 archives
+        if: env.SDK_VERSION == '2.1.0'
+        run: node scripts/release-delivery/publish-frozen.mjs compare "$SDK_CERTIFIED_ARCHIVES" release-artifacts
+        env:
+          SDK_RELEASE_FROZEN_SHA256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
       - name: Install pinned Chromium for runtime verification
         run: pnpm exec playwright install chromium
       - name: Verify secret-free vendored runtime consumer (npm)
@@ -204,6 +221,12 @@ jobs:
           for manager in npm pnpm; do
             node scripts/host-starter/verify-kit.mjs --delivery public-release-artifacts --manager "$manager"
           done
+      - name: Promote SDK 2.1.0 after the registry and host-kit checks
+        if: github.event_name == 'push' && env.SDK_VERSION == '2.1.0'
+        run: node scripts/release-delivery/publish-frozen.mjs promote "$SDK_CERTIFIED_ARCHIVES" release-artifacts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SDK_RELEASE_FROZEN_SHA256: ${{ vars.SDK_RELEASE_FROZEN_SHA256 }}
       - name: Create SDK release and publish seven verified downloads
         run: |
           gh release view "$SDK_RELEASE_TAG" >/dev/null 2>&1 ||

@@ -172,9 +172,9 @@ if (figmaPluginV041Fixture) {
   );
   assert(
     zipDescriptorValidation.pluginDiagnostics.some(
-      (item) => item.code === "LARGE_ASSET" && item.assetId === typedRef,
+      (item) => item.code === "LARGE_ASSET" && item.assetId === typedRef && item.severity === "info",
     ),
-    "Exporter diagnostics with asset IDs should remain separate from app validation diagnostics.",
+    "Legacy source asset size recommendations should keep the asset ID and be informational.",
   );
 
   const aliasedAssetPackage = structuredClone(zipDescriptorPackage);

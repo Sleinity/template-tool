@@ -1,5 +1,9 @@
 # Core Layout and Text Runtime Routing
 
+## E5b RC.2 import and PNG boundary
+
+[ADR 0100](decisions/0100-rc2-axis-aligned-geometry-and-png-viewport.md) selects geometry only at source normalization. Runtime routing consumes the resulting current canonical package; capture history does not reroute or overwrite edits. Existing owners, settlements, media raster warmup and revision guards remain. RC.2 PNG uses ceil-sized raster/SVG viewports with exact logical CSS dimensions at ratio 1; older producers and the canvas-only options helper remain unchanged. No new backend, capability route or background authority is introduced. Current synthetic browser checks are not live Figma certification.
+
 ## Phase 13 rollout wrapper
 
 The persisted internal `legacy | semantic | compare` preference is resolved before final owner activation. Missing or corrupt state preserves the current surface default; explicit modes map core routing to `disabled | authoritative | compare`. `ResolvedRendererRolloutDecisionV1` filters the already-resolved family owner set, retains coherent fallback, and supplies the one effective tree consumed by the renderer. See [rollout modes](ROLLOUT_MODES.md) and Accepted ADR 0068.

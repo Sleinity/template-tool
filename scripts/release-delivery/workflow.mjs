@@ -13,10 +13,18 @@ export function assertDeliveryWorkflow(source) {
   for (const job of [publish, handoff]) {
     const restore = job.indexOf('uses: ./.github/actions/sdk-certified-inputs');
     const firstPrivateConsumer = job.search(/verify-template-editor-reference\.mjs|verify-runtime-release-consumer\.mjs/);
-    if (restore < 0 || firstPrivateConsumer < restore || !job.includes('vars.SDK_RELEASE_CERTIFICATION_RUN_ID') || !job.includes('vars.SDK_RELEASE_FROZEN_SHA256') || !job.includes('secrets.SDK_CERT_FIXTURE_KEY')) throw new Error('Exact host checks require bound certified inputs');
+    const certifiedInputs = job.slice(restore, job.indexOf('\n      - ', restore + 1));
+    if (restore < 0 || firstPrivateConsumer < restore || !certifiedInputs.includes('vars.SDK_RELEASE_CERTIFICATION_RUN_ID') || !certifiedInputs.includes('vars.SDK_RELEASE_FROZEN_SHA256') || !certifiedInputs.includes('secrets.SDK_CERT_FIXTURE_KEY')) throw new Error('Exact host checks require bound certified inputs');
     if (!/name: Remove decrypted release test fixtures\n\s+if: always\(\)\n\s+run: rm -rf "\$RUNNER_TEMP\/sdk-fixtures"/.test(job)) throw new Error('Decrypted release fixtures require unconditional cleanup');
   }
   if (!publish.includes('--archives "$SDK_CERTIFIED_ARCHIVES"')) throw new Error('Prepublication reference checks must use certified archives');
+  const exactPublish = 'publish-frozen.mjs publish "$SDK_CERTIFIED_ARCHIVES"';
+  const registryComparison = 'publish-frozen.mjs compare "$SDK_CERTIFIED_ARCHIVES" release-artifacts';
+  const stablePromotion = 'publish-frozen.mjs promote "$SDK_CERTIFIED_ARCHIVES" release-artifacts';
+  if (!publish.includes(exactPublish) || !/if: env\.SDK_VERSION != '2\.1\.0'\n\s+run: pnpm release/.test(publish)) throw new Error('SDK 2.1.0 must publish the supplied archives without rebuilding');
+  const compare = handoff.indexOf(registryComparison), promote = handoff.indexOf(stablePromotion);
+  if (!(compare > validation && compare < consumer && promote > uploads && promote < submission)) throw new Error('Registry byte validation and host acceptance must precede stable promotion');
+  if (!/if: github\.event_name == 'push' && env\.SDK_VERSION == '2\.1\.0'\n\s+run: .*publish-frozen\.mjs promote/.test(handoff)) throw new Error('Manual handoff must never promote registry tags');
   for (const required of ['scripts/host-starter/verify.mjs', 'verify-host-font-authority.mjs', 'verify-blocked-storage.mjs']) if (!handoff.includes(required)) throw new Error(`Missing published host acceptance: ${required}`);
   return true;
 }

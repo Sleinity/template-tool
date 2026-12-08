@@ -10,7 +10,7 @@ const FamilyFidelityApp = import.meta.env.DEV
   ? lazy(() => import("../../../scripts/fidelity/legacy/TemplateFamilyApp").then(module => ({ default: module.TemplateFamilyApp })))
   : null;
 
-const WayfindingFoundationPreview = import.meta.env.DEV
+const DevelopmentDesignSystem = import.meta.env.DEV
   ? lazy(async () => {
       const module = await import("./components/ui/DesignSystemShowcase");
       return { default: module.DesignSystemShowcase };
@@ -22,19 +22,18 @@ export default function App() {
     import.meta.env.DEV && typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("studio-mode") === "single-template-fidelity",
   );
-  const [wayfindingFoundationPreview] = useState(() =>
-    import.meta.env.DEV &&
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("studio-design-system") ===
-      "wayfinding",
-  );
+  const [designSystemPreview] = useState(() => {
+    if (!import.meta.env.DEV || typeof window === "undefined") return null;
+    const preview = new URLSearchParams(window.location.search).get("studio-design-system");
+    return preview === "wayfinding" || preview === "editorial" ? preview : null;
+  });
   useEffect(() => {
     void recordSemanticRendererMvpMigration();
   }, []);
-  if (wayfindingFoundationPreview && WayfindingFoundationPreview) {
+  if (designSystemPreview && DevelopmentDesignSystem) {
     return (
       <Suspense fallback={<div className="app-route-loading">Loading showcase…</div>}>
-        <WayfindingFoundationPreview />
+        <DevelopmentDesignSystem editorial={designSystemPreview === "editorial"} />
       </Suspense>
     );
   }

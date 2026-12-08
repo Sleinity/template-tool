@@ -1,5 +1,6 @@
 import { materializeTemplateFieldContentV2 } from "../materializeTemplateFieldContentV2";
 import type { MaterializeTemplateFieldContentResultV2 } from "../materializeTemplateFieldContentV2";
+import { isImmutableData } from "../internal/immutableData";
 import { isCalendarDateValueV1, isColorValueV1 } from "../fieldValuesV2";
 import {
   createTemplateFieldContentStateV1,
@@ -29,7 +30,7 @@ export const TEMPLATE_FIELD_FAMILY_CONTENT_SCHEMA_VERSION =
 
 type FamilyFieldFromEditable<Field extends EditableFieldDefinitionV2> =
   Field extends EditableFieldDefinitionV2
-    ? Pick<Field, "id" | "type" | "label" | "controlRole" | "configuration">
+    ? Pick<Field, "id" | "type" | "label" | "description" | "controlRole" | "configuration">
     : never;
 
 export type TemplateFieldFamilyFieldV2 = FamilyFieldFromEditable<
@@ -41,6 +42,7 @@ type VariantOverrideFromEditable<Field extends EditableFieldDefinitionV2> =
     ? {
         type: Field["type"];
         label?: string | null;
+        description?: string | null;
         controlRole?: string | null;
         configuration?: Field extends { type: "image" }
           ? Omit<
@@ -300,6 +302,7 @@ export interface TemplateFieldFamilyIssueV2 {
 export interface TemplateFieldFamilyConfigurationAuthorityV2 {
   label: "common" | "variant" | "cleared" | "imported";
   controlRole: "common" | "variant" | "cleared" | "imported";
+  description?: "common" | "variant" | "cleared" | "imported";
   configuration: Record<string, "common" | "variant" | "cleared">;
 }
 
@@ -719,12 +722,18 @@ export function resolveTemplateFieldFamilyVariantV2(
     );
     field.configuration = resolved.configuration as typeof field.configuration;
     const commonLabel = common.label?.trim();
+    const commonDescription = common.description?.trim();
+    const overrideDescription = override?.description;
     const commonRole = common.controlRole?.trim();
     const overrideLabel = override?.label;
     const overrideRole = override?.controlRole;
     if (overrideLabel === null) delete field.label;
     else if (typeof overrideLabel === "string") field.label = overrideLabel;
     else if (commonLabel) field.label = commonLabel;
+    const importedDescription = field.description;
+    if (overrideDescription === null) delete field.description;
+    else if (overrideDescription !== undefined) field.description = overrideDescription;
+    else if (commonDescription) field.description = commonDescription;
     if (overrideRole === null) delete field.controlRole;
     else if (typeof overrideRole === "string") field.controlRole = overrideRole;
     else if (commonRole) field.controlRole = commonRole;
@@ -743,6 +752,8 @@ export function resolveTemplateFieldFamilyVariantV2(
           : commonRole
             ? "common"
             : "imported",
+      ...(overrideDescription !== undefined || commonDescription || importedDescription
+        ? { description: overrideDescription === null ? "cleared" : overrideDescription !== undefined ? "variant" : commonDescription ? "common" : "imported" } : {}),
       configuration: Object.fromEntries(
         Object.entries(resolved.authority).map(([property, source]) => [
           property,
@@ -784,12 +795,30 @@ export function resolveTemplateFieldFamilyVariantV2(
   };
 }
 
+// Keep one selected definition per immutable Family. Mutable public inputs
+// go through the full resolver and no shared result escapes the materializer.
+const selectedDefinitions = new WeakMap<TemplateFieldFamilyV2, {
+  variantId: string;
+  resolution: ResolveTemplateFieldFamilyVariantResultV2;
+}>();
+
+function resolveMaterializationDefinition(family: TemplateFieldFamilyV2, variantId: string) {
+  if (!isImmutableData(family)) return resolveTemplateFieldFamilyVariantV2(family, variantId);
+  const previous = selectedDefinitions.get(family);
+  if (previous?.variantId === variantId) return previous.resolution;
+  const resolution = resolveTemplateFieldFamilyVariantV2(family, variantId);
+  if (resolution.valid) {
+    selectedDefinitions.set(family, { variantId, resolution: deepFreeze(resolution) });
+  }
+  return resolution;
+}
+
 export function materializeTemplateFieldFamilyVariantV2(
   family: TemplateFieldFamilyV2,
   variantId: string,
   content: TemplateFieldFamilyContentStateV3,
 ): MaterializeTemplateFieldFamilyVariantResultV2 {
-  const resolved = resolveTemplateFieldFamilyVariantV2(family, variantId);
+  const resolved = resolveMaterializationDefinition(family, variantId);
   const familyContentValidation = validateTemplateFieldFamilyContentStateV3(family, content);
   const issues = [...resolved.issues, ...familyContentValidation.issues];
   if (!resolved.packageValue) {
@@ -838,10 +867,10 @@ export function materializeTemplateFieldFamilyVariantV2(
     variantId,
     familyContentRevision: content.revision,
     packageContentState,
-    effectivePackage: resolved.packageValue,
+    effectivePackage: Object.isFrozen(resolved) ? cloneValue(resolved.packageValue) : resolved.packageValue,
     materialization,
     issues,
-    configurationAuthority: resolved.configurationAuthority,
+    configurationAuthority: Object.isFrozen(resolved) ? cloneValue(resolved.configurationAuthority) : resolved.configurationAuthority,
   };
 }
 

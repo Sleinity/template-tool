@@ -4,6 +4,8 @@ Architecture decision records are append-only evidence. Supersede a record with 
 
 | ADR | Status | Decision |
 | --- | --- | --- |
+| [0102](0102-reuse-v2-definitions-during-content-edits.md) | Implemented | Reuse immutable V2 definitions and exact fingerprint prefixes across content edits. |
+| [0100](0100-rc2-axis-aligned-geometry-and-png-viewport.md) | Accepted, unpublished | Exact RC.2 package-wide axis-aligned source geometry and fractional PNG viewport policy; canonical edits win, unsupported transforms retain legacy, live certification pending. |
 | [0096](0096-host-font-registry-is-render-and-export-authority.md) | Accepted | A borrowed host font registry is continuous authority for V2 rendering and PNG; committed publication and export guards reject abandoned work. |
 | [0095](0095-established-media-underlay-is-not-primitive-fallback.md) | Accepted | An established opaque SOLID-below-FILL/FIT image is not a degraded primitive SVG-stack fallback; active owners and pixels stay unchanged. |
 | [0090](0090-bounded-opaque-source-compositing-owner.md) | Accepted | One internal source-property-gated DOM owner paints the certified opaque Matrix and Matrix 2 blend/group subset; unsupported combinations stay on a coherent compatibility path. |
@@ -110,3 +112,7 @@ Use [TEMPLATE.md](TEMPLATE.md) for new records. Evidence must distinguish curren
 | [0097](0097-v2-only-sdk-and-061-source-admission.md) | Accepted, bounded release cleanup and duplicate-work removal | V2 host workflows, exact 0.6.1 ZIP admission and existing-authority optimization |
 
 | [0098](0098-family-media-readiness-publication.md) | Accepted, bounded lifecycle | Family source completion reuses accepted semantics for readiness publication |
+
+| [0099](0099-unpublished-exporter-062-rc-admission.md) | Accepted for unpublished candidate; certification NO-GO | Exact coordinated 0.6.1 / 0.6.2-rc.1 producer admission, observational capture envelopes and indexed resource closure |
+
+| [0101](0101-exporter-062-qualification.md) | Accepted for local qualification | Exact 0.6.2 geometry, preserved 0.6.1 behavior and read-only layout evidence |

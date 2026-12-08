@@ -15,17 +15,19 @@ export function previewTargetState(tree: ResolvedRenderTreeV1 | null, nodeId?: s
 }
 
 /** Studio viewport only: never changes the renderer's intrinsic canvas or layout. */
-export function SetupPreview({ session, width, height, highlightNodeId, mode = "static", rendererRef, showControls = true, viewIdentity, designLabel, initialZoom, onMeasurementRootChange }: {
+export function SetupPreview({ session, width, height, highlightNodeId, mode = "static", rendererRef, showControls = true, viewIdentity, designLabel, initialZoom, fitInitialZoom, onMeasurementRootChange }: {
   mode?: "static" | "editor"; rendererRef?: React.Ref<TemplateFieldSessionRendererV2Handle>;
   session: ReactTemplateFieldSessionV2; width: number; height: number; highlightNodeId?: string; showControls?: boolean;
   onMeasurementRootChange?: (root: HTMLDivElement | null) => void;
   viewIdentity?: string;
   designLabel?: string;
   initialZoom?: number;
+  fitInitialZoom?: boolean;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 400, height: 400 });
-  const [focus, setFocus] = useState<"template" | "target" | "manual">(initialZoom ? "manual" : "template");
+  const initialFocus = initialZoom === undefined ? "template" : fitInitialZoom ? "initial" : "manual";
+  const [focus, setFocus] = useState<"initial" | "template" | "target" | "manual">(initialFocus);
   const [manualScale, setManualScale] = useState(initialZoom ?? 1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [fieldFrame, setFieldFrame] = useState<{ nodeId: string; x: number; y: number; width: number; height: number } | null>(null);
@@ -33,7 +35,7 @@ export function SetupPreview({ session, width, height, highlightNodeId, mode = "
   const [liveTarget, setLiveTarget] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const scaleRef = useRef(1);
   const snapshot = useTemplateFieldSessionV2Snapshot(session);
-  useLayoutEffect(() => { setFocus(initialZoom ? "manual" : "template"); setManualScale(initialZoom ?? 1); setPan({ x: 0, y: 0 }); setFieldFrame(null); drag.current = null; }, [session, viewIdentity, initialZoom]);
+  useLayoutEffect(() => { setFocus(initialFocus); setManualScale(initialZoom ?? 1); setPan({ x: 0, y: 0 }); setFieldFrame(null); drag.current = null; }, [session, viewIdentity, initialFocus, initialZoom]);
   const setStage = useCallback((node: HTMLDivElement | null) => {
     stage.current = node;
     onMeasurementRootChange?.(node);
@@ -54,7 +56,9 @@ export function SetupPreview({ session, width, height, highlightNodeId, mode = "
   const framedTarget = mode === "editor" ? fieldFrame : target;
   const bounds = focus === "target" && framedTarget ? { x: framedTarget.x - 24, y: framedTarget.y - 24, width: framedTarget.width + 48, height: framedTarget.height + 48 } : { x: 0, y: 0, width, height };
   const fitted = Math.max(0.02, Math.min((size.width - 32) / bounds.width, (size.height - 32) / bounds.height, focus === "target" ? 4 : 1));
-  const scale = focus === "manual" ? manualScale : fitted;
+  const scale = focus === "initial"
+    ? Math.max(0.02, Math.min(initialZoom ?? 1, size.width / width, size.height / height))
+    : focus === "manual" ? manualScale : fitted;
   scaleRef.current = scale;
   const translateX = size.width / 2 - (bounds.x + bounds.width / 2) * scale + pan.x;
   const translateY = size.height / 2 - (bounds.y + bounds.height / 2) * scale + pan.y;
@@ -65,27 +69,45 @@ export function SetupPreview({ session, width, height, highlightNodeId, mode = "
     setPan({ x: (translateX - (size.width / 2 - width / 2 * scale)) * nextScale / scale, y: (translateY - (size.height / 2 - height / 2 * scale)) * nextScale / scale });
     setManualScale(nextScale); setFocus("manual");
   };
+  const rootNodeId = snapshot.resolvedTree?.rootNodeId;
+  const scheduleMeasurement = useRef<(() => void) | null>(null);
   useEffect(() => {
     setLiveTarget(null);
     const container = stage.current;
-    if (!container || !highlightNodeId || !snapshot.resolvedTree) return;
-    let resize: ResizeObserver | null = null;
+    if (!container || !highlightNodeId || !rootNodeId) return;
+    const targetSelector = `[data-package-node-id="${CSS.escape(highlightNodeId)}"]`;
+    const rootSelector = `[data-package-node-id="${CSS.escape(rootNodeId)}"]`;
+    let frame = 0;
+    let active = true;
+    let observedNode: HTMLElement | null = null;
+    let observedRoot: HTMLElement | null = null;
+    const schedule = () => { if (active && !frame) frame = requestAnimationFrame(measure); };
+    const resize = new ResizeObserver(schedule);
     const measure = () => {
-      const nodes = [...container.querySelectorAll<HTMLElement>("[data-package-node-id]")];
-      const node = nodes.find((candidate) => candidate.dataset.packageNodeId === highlightNodeId);
-      const root = nodes.find((candidate) => candidate.dataset.packageNodeId === snapshot.resolvedTree?.rootNodeId);
-      if (!node || !root || scaleRef.current <= 0) return;
+      frame = 0;
+      if (!active) return;
+      const node = container.querySelector<HTMLElement>(targetSelector);
+      const root = container.querySelector<HTMLElement>(rootSelector);
+      if (node !== observedNode || root !== observedRoot) {
+        resize.disconnect();
+        observedNode = node;
+        observedRoot = root;
+        if (node) resize.observe(node);
+        if (root && root !== node) resize.observe(root);
+      }
+      if (!node || !root || scaleRef.current <= 0) { setLiveTarget(null); return; }
       const nodeRect = node.getBoundingClientRect();
       const rootRect = root.getBoundingClientRect();
       const next = { x: (nodeRect.left - rootRect.left) / scaleRef.current, y: (nodeRect.top - rootRect.top) / scaleRef.current, width: nodeRect.width / scaleRef.current, height: nodeRect.height / scaleRef.current };
       if (next.width > 0 && next.height > 0) setLiveTarget((current) => current && Object.keys(next).every((key) => Math.abs(current[key as keyof typeof next] - next[key as keyof typeof next]) < .25) ? current : next);
-      resize?.disconnect(); resize = new ResizeObserver(measure); resize.observe(node); resize.observe(root);
     };
-    const mutations = new MutationObserver(measure);
+    const mutations = new MutationObserver(schedule);
+    scheduleMeasurement.current = schedule;
     mutations.observe(container, { childList: true, subtree: true });
-    requestAnimationFrame(measure);
-    return () => { mutations.disconnect(); resize?.disconnect(); };
-  }, [highlightNodeId, snapshot.resolvedTree]);
+    schedule();
+    return () => { scheduleMeasurement.current = null; active = false; cancelAnimationFrame(frame); mutations.disconnect(); resize.disconnect(); };
+  }, [highlightNodeId, rootNodeId, session]);
+  useEffect(() => { scheduleMeasurement.current?.(); }, [snapshot.resolvedTree, scale]);
   return <>
     {showControls && <div className="inspection-preview-toolbar" aria-label="Preview controls"><div className="inspection-preview-toolbar__fit">
       <IconButton size="small" label={mode === "editor" ? "Fit design" : "Fit template"} icon={<Maximize2 size={16} />} aria-pressed={focus === "template"} onClick={() => fit("template")} />

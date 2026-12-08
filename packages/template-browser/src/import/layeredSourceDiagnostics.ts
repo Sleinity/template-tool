@@ -341,17 +341,19 @@ function packageReadinessDiagnostics(
   const diagnostics: LoadedSourceLayeredDiagnostic[] = [];
 
   analyzeAssetReliability(packageValue).diagnostics.forEach((diagnostic) => {
+    const isSizeAdvisory = diagnostic.code === "asset-large-embedded-summary";
     diagnostics.push(
       makeDiagnostic({
         code: diagnostic.code,
-        severity: diagnostic.severity === "error" ? "warning" : diagnostic.severity,
+        severity: isSizeAdvisory ? "info" : diagnostic.severity === "error" ? "warning" : diagnostic.severity,
         category: "asset",
         layer: "asset-references",
         origin: "asset-reliability",
         message: diagnostic.message,
         assetId: diagnostic.assetId,
-        suggestion:
-          diagnostic.code === "asset-missing"
+        suggestion: isSizeAdvisory
+          ? "Use a persistent asset store to reduce the size of saved template records."
+          : diagnostic.code === "asset-missing"
             ? "Keep the node, but use a placeholder until the asset can be resolved or uploaded."
             : "Review this asset before export if visual fidelity matters.",
       }),

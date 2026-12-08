@@ -11,6 +11,7 @@ import type {
   TemplatePackageV1,
 } from "../types";
 import { resolvePackageAssetReference } from "../assets/packageAssetResolution";
+import { getFigmaProducerPolicy } from "../figmaProducerPolicy";
 import {
   canvasBackgroundToCss,
   getFirstVisibleSolidPaint,
@@ -460,9 +461,17 @@ function resolveEffect(
 
 function resolveLayout(
   node: TemplateNode,
+  packageValue: TemplatePackageV1,
 ): ResolvedRenderLayout {
   const horizontal = resolvePackageAxisLimits(node, "horizontal");
   const vertical = resolvePackageAxisLimits(node, "vertical");
+  if (getFigmaProducerPolicy(packageValue.source)?.localGeometry) {
+    // An explicit canonical null clears a limit. Imported raw metadata is history.
+    horizontal.min = node.sizing.horizontal.min ?? undefined;
+    horizontal.max = node.sizing.horizontal.max ?? undefined;
+    vertical.min = node.sizing.vertical.min ?? undefined;
+    vertical.max = node.sizing.vertical.max ?? undefined;
+  }
   const primaryIndex = ["MIN", "CENTER", "MAX", "SPACE_BETWEEN"].indexOf(
     node.layout.primaryAlignment,
   );
@@ -1528,7 +1537,7 @@ function resolveNode(
     },
     sourcePositioning: positioningMode(node),
     renderPositioning: renderPositioning(node, packageValue),
-    layout: resolveLayout(node),
+    layout: resolveLayout(node, packageValue),
     appearance: resolveAppearance(node, warnings, packageValue, maskRelationships, primitiveAppearance,
       compositing),
     primitiveAppearance,

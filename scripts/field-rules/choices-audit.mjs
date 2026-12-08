@@ -1,3 +1,4 @@
+import { revealPreset } from "../studio-product/editorial-controls.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -183,17 +184,17 @@ try {
     page.on("pageerror", error => errors.push({ scope, message: error.message })); page.on("dialog", dialog => void dialog.accept());
     try {
       await page.goto(server.resolvedUrls.local[0]); const record = await seed(page, family); await page.reload(); await install(page);
-      await page.getByRole("button", { name: "Create output", exact: true }).click(); await ready(page);
+      await page.getByRole("button", { name: /^Create output(?: · |$)/ }).click(); await ready(page);
       check(scope, "matching imported default displays option without creating provenance", await page.getByLabel("Title choices", { exact: true }).inputValue() === "primary" && !await entry(page, "text:title"));
       for (const [label, id, value, text, nodeId] of [["Title", "text:title", "Beta", "Beta", "58:57"], ["Amount", "number:amount", 12.5, "$12.50", "58:76"], ["Date", "date:date", "2026-04-16", "16/04/2026", "58:79"], ["Brand", "color:brand", "#aabbcc", null, null]]) {
-        await page.getByLabel(`${label} choices`, { exact: true }).selectOption("alternate"); await waitEntry(page, id, value, "alternate"); await ready(page);
+        await (await revealPreset(page.getByLabel(`${label} choices`, { exact: true }))).selectOption("alternate"); await waitEntry(page, id, value, "alternate"); await ready(page);
         if (text) await page.waitForFunction(({ nodeId, text }) => [...document.querySelectorAll(`[data-package-node-id="${nodeId}"]`)].some(n => n.textContent === text), { nodeId, text });
         check(scope, `${label} choice reaches canonical controller and visible renderer`, true);
       }
-      await page.getByLabel("Body choices", { exact: true }).selectOption("safe"); await waitEntry(page, "textarea:body", "One\nTwo", "safe"); await ready(page);
+      await (await revealPreset(page.getByLabel("Body choices", { exact: true }))).selectOption("safe"); await waitEntry(page, "textarea:body", "One\nTwo", "safe"); await ready(page);
       const acceptedRevision = await page.evaluate(() => window.choicesAudit.session.getSnapshot().contentState.revision);
       await page.evaluate(() => { window.choicesAudit.hold = true; });
-      await page.getByLabel("Body choices", { exact: true }).selectOption("overflow"); await waitEntry(page, "textarea:body", "One\nTwo\nThree", "overflow");
+      await (await revealPreset(page.getByLabel("Body choices", { exact: true }))).selectOption("overflow"); await waitEntry(page, "textarea:body", "One\nTwo\nThree", "overflow");
       // Negative assertion over the actual 650ms autosave deadline, not readiness.
       await page.waitForTimeout(850);
       check(scope, "overflow choice remains provisional and absent from recovery", !await page.evaluate(() => window.choicesAudit.writes.some(state => state.values["textarea:body"]?.selectedChoiceId === "overflow")));
@@ -201,12 +202,12 @@ try {
       check(scope, "painted overflow restores preceding choice and provenance at newer revision", (await page.getByLabel("Body choices", { exact: true }).inputValue()) === "safe" && await page.evaluate(rev => window.choicesAudit.session.getSnapshot().contentState.revision > rev + 1, acceptedRevision));
       check(scope, "restored choice leaves no false Check input", await page.getByText("Check input", { exact: true }).count() === 0);
       const title = page.getByLabel("Title", { exact: true }); await title.fill("Uncommitted custom draft");
-      await page.getByLabel("Title choices", { exact: true }).selectOption("primary"); await waitEntry(page, "text:title", "Alpha", "primary");
+      await (await revealPreset(page.getByLabel("Title choices", { exact: true }))).selectOption("primary"); await waitEntry(page, "text:title", "Alpha", "primary");
       check(scope, "choice supersedes its own local draft", await title.inputValue() === "Alpha");
       await page.getByLabel("Amount", { exact: true }).fill("-");
-      await page.getByLabel("Title choices", { exact: true }).selectOption("alternate"); await waitEntry(page, "text:title", "Beta", "alternate");
+      await (await revealPreset(page.getByLabel("Title choices", { exact: true }))).selectOption("alternate"); await waitEntry(page, "text:title", "Beta", "alternate");
       check(scope, "choice does not overwrite another field's invalid draft", await page.getByLabel("Amount", { exact: true }).inputValue() === "-");
-      await page.getByLabel("Amount choices", { exact: true }).selectOption("zero"); await waitEntry(page, "number:amount", 0, "zero"); await ready(page);
+      await (await revealPreset(page.getByLabel("Amount choices", { exact: true }))).selectOption("zero"); await waitEntry(page, "number:amount", 0, "zero"); await ready(page);
       check(scope, "choice repairs its own invalid numeric draft including zero", await page.getByLabel("Amount", { exact: true }).inputValue() === "0");
       if (family) {
         await page.getByLabel("Design", { exact: true }).selectOption({ index: 1 }); await ready(page);
@@ -226,7 +227,7 @@ try {
       check(scope, "accepted choice state reaches durable recovery", persisted);
       const beforeReload = await page.evaluate(async locator => ({ current: window.choicesAudit.session.getSnapshot().contentState, recovery: (await (await import("/src/workspace/studioRecords.ts")).studioRecords.recovery.inspect(locator))?.payload.contentState, writes: window.choicesAudit.writes }), locator);
       await writeFile(resolve(out, `${scope}-before-reload.json`), JSON.stringify(beforeReload, null, 2) + "\n");
-      await page.reload(); await page.getByRole("button", { name: "Continue draft", exact: true }).waitFor(); await install(page); await page.getByRole("button", { name: "Continue draft", exact: true }).click(); await page.getByLabel("Body choices", { exact: true }).waitFor(); await ready(page);
+      await page.reload(); await page.getByRole("button", { name: "Continue draft", exact: true }).waitFor(); await install(page); await page.getByRole("button", { name: "Continue draft", exact: true }).click(); await (await revealPreset(page.getByLabel("Body choices", { exact: true }))).waitFor(); await ready(page);
       const afterReload = await page.evaluate(async locator => ({ current: window.choicesAudit.session.getSnapshot().contentState, recovery: (await (await import("/src/workspace/studioRecords.ts")).studioRecords.recovery.inspect(locator))?.payload.contentState }), locator);
       await writeFile(resolve(out, `${scope}-after-reload.json`), JSON.stringify(afterReload, null, 2) + "\n");
       console.log(JSON.stringify({ scope, before: beforeReload.current, persisted: beforeReload.recovery, restored: afterReload.current }));
@@ -249,7 +250,7 @@ try {
     page.setDefaultTimeout(20000); page.on("pageerror", error => errors.push({ scope, message: error.message }));
     try {
       await page.goto(server.resolvedUrls.local[0]); await seed(page, true, kind); await page.reload(); await install(page);
-      await page.getByRole("button", { name: "Create output", exact: true }).click(); await ready(page);
+      await page.getByRole("button", { name: /^Create output(?: · |$)/ }).click(); await ready(page);
       // Seed explicit provenance; only keyboard input performs the actual repair.
       await page.evaluate(() => window.choicesAudit.session.getFieldControllers().find(f => f.id === "text:title").selectChoice("primary")); await ready(page);
       await page.getByLabel("Design", { exact: true }).selectOption({ index: 1 });
@@ -265,7 +266,7 @@ try {
       // selectOption() dispatches change for an already selected value. Ordinary
       // type-ahead keyboard events prove the only option can actually be chosen.
       // Arrow navigation is inert in this headless macOS select implementation.
-      await select.focus(); await select.press(kind === "mismatch" ? "b" : "a"); await select.press("Enter");
+      await revealPreset(select); await select.focus(); await select.press(kind === "mismatch" ? "b" : "a"); await select.press("Enter");
       const expectedValue = kind === "mismatch" ? "Bravo" : "Alpha", expectedId = kind === "mismatch" ? "primary" : "replacement";
       await waitEntry(page, "text:title", expectedValue, expectedId); await ready(page);
       const details = await page.evaluate(() => ({ entry: window.choicesAudit.session.getSnapshot().contentState.values["text:title"], events: window.choiceChangeCount, exportReady: window.choicesAudit.session.getSnapshot().readiness.exportReady, errors: window.choicesAudit.session.getSnapshot().fields.find(f => f.descriptor.id === "text:title").blockingErrors }));

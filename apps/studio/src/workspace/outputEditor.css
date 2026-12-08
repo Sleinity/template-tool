@@ -24,7 +24,7 @@
 .studio-output-field-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: var(--font-weight-medium); }
 .studio-output-field-heading > span { min-width: 0; overflow-wrap: anywhere; }
 .studio-output-field-heading .ui-button { min-height: 36px; padding: 4px 8px; font-size: 13px; color: var(--color-text-secondary); }
-.studio-draft-field-control[data-active] { border-left: 2px solid var(--color-focus-ring); padding-left: 10px; margin-left: -12px; }
+.studio-draft-field-control[data-active] { background: var(--studio-clay); border-radius: var(--radius-control); }
 [data-testid="studio-draft-editor"] .v2-content > .ui-field > .ui-field__label,
 .studio-output-date .ui-field__label,
 .studio-output-color .ui-field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

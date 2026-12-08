@@ -1,4 +1,5 @@
 import { captureTemplatePackagePreview } from "../enrichment/captureTemplatePackagePreview";
+import { pngCaptureGeometry } from "./pngGeometry";
 import { getManagedFontRegistry } from "../fonts/fontRegistry";
 import type { ManagedFontRegistry } from "../fonts/fontRegistryTypes";
 import {
@@ -258,8 +259,8 @@ export async function exportTemplatePackagePng(
   return {
     filename,
     pngDataUrl: captureResult.pngDataUrl,
-    width: request.packageValue.canvas.width,
-    height: request.packageValue.canvas.height,
+    width: pngCaptureGeometry(request.packageValue).pixelWidth,
+    height: pngCaptureGeometry(request.packageValue).pixelHeight,
     readiness,
     fontReadiness: captureResult.fontReadiness,
     diagnostics: [

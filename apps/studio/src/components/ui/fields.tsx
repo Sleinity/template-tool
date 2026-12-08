@@ -337,6 +337,7 @@ export function MediaInput({
   previewAlt = "",
   emptyPreview,
   actionLabel = "Replace image",
+  actionIcon,
   accept,
   helpText,
   error,
@@ -355,6 +356,7 @@ export function MediaInput({
   previewAlt?: string;
   emptyPreview?: ReactNode;
   actionLabel?: string;
+  actionIcon?: ReactNode;
   accept?: string;
   helpText?: ReactNode;
   error?: ReactNode;
@@ -387,6 +389,7 @@ export function MediaInput({
       <div className="ui-media-input__content">
         {label ? <span className="ui-media-input__label">{label}</span> : null}
         <label className="ui-media-input__action" htmlFor={id}>
+          {actionIcon}
           {loading ? "Loading image" : actionLabel}
         </label>
         <input

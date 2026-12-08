@@ -98,3 +98,7 @@ demonstrates an animated used height despite a correct current inline trim
 height. Setting text transition duration to zero removes that application leak
 while preserving the existing media raster path. Reproductions and
 current verification are in [the follow-up report](../architecture/now-hiring-text-stability.md).
+
+## Lifetime of a published sample
+
+Construct the publication guard outside the sampling effect. Capturing its execution context can retain previous samples, scratch canvases and disconnected observers for the lifetime of a mounted field. Geometry publication still requires the current sample and publication identity, and fixed-line observations still verify their measurement key. The [editing audit](../architecture/template-editing-architecture-audit.md#implementation-and-verification) records the heap comparison and the executable browser regression.

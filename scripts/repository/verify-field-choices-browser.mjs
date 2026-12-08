@@ -1,3 +1,4 @@
+import { revealPreset } from "../studio-product/editorial-controls.mjs";
 import {openFormat,optionAction,choiceIds,optionLabel,restoreChoices,inspectCompactCards} from './compact-fields-browser.mjs';
 /** Isolated exact-export Studio workflows; authored choices are not new source fixtures. */
 import assert from 'node:assert/strict';
@@ -191,7 +192,7 @@ try {
   await page.getByRole('button',{name:'Continue to review',exact:true}).click();await page.getByLabel('Template name').fill(name);writeFileSync(dir+'/review-entered.json',JSON.stringify(await reviewEvidence(page),null,2));await awaitReviewSaveReady(page);
   if(process.argv.includes('--review-only')){console.log('Unconfigured Family Review passes.');await context.close();break;}
   await page.getByRole('button',{name:'Save template',exact:true}).click();await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
-  const template=page.locator('article').filter({has:page.getByRole('heading',{name,exact:true})});await template.getByRole('button',{name:'Create output',exact:true}).click();await page.getByTestId('studio-draft-editor').waitFor();
+  const template=page.locator('article').filter({has:page.getByRole('heading',{name,exact:true})});await template.getByRole('button',{name: /^Create output(?: · |$)/}).click();await page.getByTestId('studio-draft-editor').waitFor();
   if(kind==='family'){const variant=page.getByLabel(/^(Selected variant|Design)$/,{exact:true});await variant.selectOption(await variant.locator('option').last().getAttribute('value'));}
   await waitForCurrentReadiness(page,'[data-template-package-canvas]');
   for(const field of definitions) {
@@ -199,7 +200,7 @@ try {
    const select=section.getByLabel(`${label} choices`,{exact:true});assert((await select.inputValue())!=='',`${field.type}: matching imported value is displayed`);
    if(mode==='restricted') assert.equal(await section.locator('input:not([type="checkbox"]),textarea').count(),0,'Restricted choice fields have no free-form input');
    if(mode==='suggested'&&field.type==='number') {await section.getByRole('textbox',{name:label,exact:true}).fill('-');await section.getByRole('alert').filter({hasText:'complete number'}).waitFor();}
-   await select.selectOption(optionIds[field.id]);await page.waitForFunction(({id,expected})=>document.querySelector(`select[id*="${encodeURIComponent(id)}"]`)?.value===expected,{id:field.id,expected:optionIds[field.id]});
+   await (await revealPreset(select)).selectOption(optionIds[field.id]);await page.waitForFunction(({id,expected})=>document.querySelector(`select[id*="${encodeURIComponent(id)}"]`)?.value===expected,{id:field.id,expected:optionIds[field.id]});
    if(mode==='suggested') {
     const input=field.type==='color'?section.locator('input[type="color"]'):section.getByRole('textbox',{name:label,exact:true});
     await page.waitForFunction(({id,value,type})=>{const section=[...document.querySelectorAll('.v2-content')].find(node=>node.querySelector(`select[id*="${encodeURIComponent(id)}"]`));const input=section?.querySelector(type==='textarea'?'textarea':'input');return input?.value===value;},{id:field.id,value:String(alternate[field.type]),type:field.type});
@@ -217,13 +218,13 @@ try {
    assert.equal((await choiceIds(card)).at(-1),optionIds[field.id]);
   }
   await page.getByRole('button',{name:'Back to Library',exact:true}).click();await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
-  await template.getByRole('button',{name:'Create output',exact:true}).click();await page.getByRole('button',{name:'Continue draft',exact:true}).click();await page.getByTestId('studio-draft-editor').waitFor();
+  await template.getByRole('button',{name: /^Continue draft · /}).click();await page.getByTestId('studio-draft-editor').waitFor();
   for(const field of definitions) assert.equal(await page.getByLabel(`${labels[field.id]} choices`,{exact:true}).inputValue(),optionIds[field.id],`${field.type}: selection survives reopen`);
   for(const field of definitions) {
    const section=page.getByRole('region',{name:`Edit ${labels[field.id]}`,exact:true}),select=section.getByLabel(`${labels[field.id]} choices`,{exact:true});
    await section.getByRole('button',{name:`Reset ${labels[field.id]}`,exact:true}).click();
    assert.notEqual(await select.inputValue(),optionIds[field.id],`${field.type}: Reset displays the imported default`);
-   await select.selectOption(optionIds[field.id]);
+   await (await revealPreset(select)).selectOption(optionIds[field.id]);
   }
   await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Export PNG'&&!button.disabled));
   await page.screenshot({path:`${dir}/${kind}-${mode}.png`,fullPage:true});

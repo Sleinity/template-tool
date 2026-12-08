@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatTemplateCalendarDateV1, formatTemplateNumberV1, type TemplateFieldConfigurationV2 } from "@sleinity/template-core";
 import type { TemplateFieldFamilyVariantFieldOverrideV2 } from "@sleinity/template-core/family";
-import { MoreHorizontal } from "lucide-react";
 import { Button, Input, Select, Status, Textarea, Toggle, Menu, MenuItem, SideDrawer } from "../components/ui";
 import { useSetupEditGuard } from "../setup/SetupEditGuard";
 import { parseNumberDraft, validateFieldCandidate, type FieldAuthoringContext } from "./fieldAuthoring";
@@ -28,8 +27,9 @@ export function FieldConfigurationEditorV2({ field, inheritedField = field, vari
     sparse: structuredClone(override?.configuration ?? {}) as Configuration,
     metadata: {
       ...(override && "label" in override ? { label: override.label } : {}),
+      ...(override && "description" in override ? { description: override.description } : {}),
       ...(override && "controlRole" in override ? { controlRole: override.controlRole } : {}),
-    } as { label?: string | null; controlRole?: string | null },
+    } as { label?: string | null; description?: string | null; controlRole?: string | null },
   });
   const initialChoices = useRef(choiceDraftFromConfiguration(field));
   const [choiceDraft, setChoiceDraft] = useState(() => initialChoices.current);
@@ -58,7 +58,7 @@ export function FieldConfigurationEditorV2({ field, inheritedField = field, vari
   const candidate = useMemo(() => {
     const configuration = { ...draft.configuration } as Configuration;
     if (choiceValidation.choices) configuration.choices = choiceValidation.choices; else delete configuration.choices;
-    const field = normalizeStudioTextField({ ...draft, configuration } as TemplateFieldConfigurationV2);
+    const field = normalizeStudioTextField({ ...draft, description: draft.description?.trim() || undefined, configuration } as TemplateFieldConfigurationV2);
     const finalSparse = { ...sparse };
     if (variant && "choices" in finalSparse) finalSparse.choices = choiceValidation.choices ?? null;
     const override = variant ? normalizeStudioTextOverride({ type: draft.type, ...metadata, configuration: finalSparse } as TemplateFieldFamilyVariantFieldOverrideV2) : undefined;
@@ -152,7 +152,7 @@ export function FieldConfigurationEditorV2({ field, inheritedField = field, vari
   const property = (key: string, label: string, control: ReactNode, required = false) => <div key={key} className="field-config-property">
     {control}
     {variant && <div className="studio-field-property-state"><span>{propertyState(key)}</span>
-      <Menu label={<MoreHorizontal size={16} />} accessibleLabel={`Settings actions for ${label}`}>
+      <Menu trigger="ellipsis" accessibleLabel={`Settings actions for ${label}`}>
         <MenuItem disabled={!(key in sparse)} onClick={() => restoreProperty(key)}>Restore shared</MenuItem>
         {!required && <MenuItem disabled={sparse[key] === null} onClick={() => { update(key, undefined); setNumericDrafts(previous => { const next = { ...previous }; delete next[key]; if (key === "format") delete next.decimalPlaces; return next; }); }}>{clearLabel[key] ?? `Clear ${label.toLowerCase()} for this design`}</MenuItem>}
       </Menu>
@@ -218,7 +218,23 @@ return  draft.type === "number"
     <p className="ui-visually-hidden" aria-live="polite">{localErrorAnnouncement}</p>
     <section className="studio-field-inspector__section" aria-labelledby="field-details-heading"><h3 id="field-details-heading" className="ui-visually-hidden">Field details</h3>
       <Input label="Label" value={draft.label ?? ""} onChange={(event) => { setDraft({ ...draft, label: event.target.value || undefined }); if (variant) setMetadata({ ...metadata, label: event.target.value || null }); }} />
-      {variant && <div className="studio-field-property-state"><Status tone="neutral">{"label" in metadata ? metadata.label === null ? "Default label for this design" : "Overridden" : "Uses shared settings"}</Status><Menu label={<MoreHorizontal size={16} />} accessibleLabel="Label settings actions"><MenuItem disabled={!("label" in metadata)} onClick={() => { setMetadata((current) => { const next = { ...current }; delete next.label; return next; }); setDraft({ ...draft, label: inheritedField.label }); }}>Restore shared label</MenuItem></Menu></div>}
+      {variant && <div className="studio-field-property-state"><Status tone="neutral">{"label" in metadata ? metadata.label === null ? "Default label for this design" : "Overridden" : "Uses shared settings"}</Status><Menu trigger="ellipsis" accessibleLabel="Label settings actions"><MenuItem disabled={!("label" in metadata)} onClick={() => { setMetadata((current) => { const next = { ...current }; delete next.label; return next; }); setDraft({ ...draft, label: inheritedField.label }); }}>Restore shared label</MenuItem></Menu></div>}
+      <Textarea label="Field description" value={draft.description ?? ""} rows={2}
+        helpText="Optional guidance shown under the field name in Steps."
+        onChange={event => {
+          const description = event.target.value;
+          setDraft(current => ({ ...current, description: description || undefined }));
+          if (variant) setMetadata(current => ({ ...current, description: description.trim() || null }));
+        }} />
+      {variant && <div className="studio-field-property-state">
+        <Status tone="neutral">{"description" in metadata ? metadata.description === null ? "Hidden for this design" : "Overridden" : "Uses shared settings"}</Status>
+        <Menu trigger="ellipsis" accessibleLabel="Field description settings actions">
+          <MenuItem disabled={!("description" in metadata)} onClick={() => {
+            setMetadata(({ description: _description, ...current }) => current);
+            setDraft(current => ({ ...current, description: inheritedField.description }));
+          }}>Restore shared description</MenuItem>
+        </Menu>
+      </div>}
     </section>
 
     {!["color", "boolean", "date"].includes(draft.type) && <section className="studio-field-inspector__section" aria-labelledby="field-rules-heading"><h3 id="field-rules-heading">Rules</h3>
@@ -238,7 +254,7 @@ return  draft.type === "number"
 
     {hasChoices && <section className="studio-field-inspector__section studio-field-choices" aria-label="Choices configuration">
       <Toggle label="Choices" checked={choiceDraft.mode !== "none"} onChange={enabled => changeChoices(enabled ? seedChoiceDefaults({ ...choiceDraft, mode: lastChoiceMode.current }, draft, choiceSources, usedChoiceIds.current) : { ...choiceDraft, mode: "none" })} />
-      {variant && <div className="studio-field-property-state"><Status tone="neutral">{"choices" in sparse ? sparse.choices === null ? "Disabled for this design" : "Overridden" : "Uses shared settings"}</Status><Menu label={<MoreHorizontal size={16} />} accessibleLabel="Choices settings actions"><MenuItem disabled={!("choices" in sparse)} onClick={inheritChoices}>Restore shared choices</MenuItem></Menu></div>}
+      {variant && <div className="studio-field-property-state"><Status tone="neutral">{"choices" in sparse ? sparse.choices === null ? "Disabled for this design" : "Overridden" : "Uses shared settings"}</Status><Menu trigger="ellipsis" accessibleLabel="Choices settings actions"><MenuItem disabled={!("choices" in sparse)} onClick={inheritChoices}>Restore shared choices</MenuItem></Menu></div>}
       {choiceDraft.mode !== "none" && <div className="studio-field-disclosure__content">
       <Select label="Choice behavior" value={choiceDraft.mode} onChange={event => {
         const mode = event.target.value as ChoiceDraft["mode"];
@@ -252,7 +268,7 @@ return  draft.type === "number"
         <div className="studio-choice-value-row">
           {draft.type === "color" && <div className="studio-choice-color" data-invalid-color={!/^#[0-9a-f]{6}$/i.test(row.input) || undefined}><Input label="Choose option color" type="color" value={/^#[0-9a-f]{6}$/i.test(row.input) ? row.input : "#000000"} onChange={event => changeRow(row.key, { input: event.target.value })} />{!/^#[0-9a-f]{6}$/i.test(row.input) && <span className="studio-choice-color__invalid" aria-label="Invalid color">?</span>}</div>}
           {draft.type === "textarea" ? <Textarea label="Option value" value={row.input} error={choiceValidation.valueErrors[row.key]} onChange={event => changeRow(row.key, { input: event.target.value })} /> : <Input label="Option value" type={draft.type === "date" ? "date" : "text"} inputMode={draft.type === "number" ? "decimal" : undefined} value={row.input} error={choiceValidation.valueErrors[row.key]} onChange={event => changeRow(row.key, { input: event.target.value })} />}
-          <Menu label={<MoreHorizontal size={18} />} accessibleLabel={`Actions for option ${index + 1}`}>
+          <Menu trigger="ellipsis" accessibleLabel={`Actions for option ${index + 1}`}>
             <MenuItem disabled={index === 0} onClick={() => moveChoice(row.key, -1)}>Move up</MenuItem>
             <MenuItem disabled={index === choiceDraft.rows.length - 1} onClick={() => moveChoice(row.key, 1)}>Move down</MenuItem>
             <MenuItem onClick={() => setTechnical({ kind: "option", key: row.key })}>Edit option ID</MenuItem>

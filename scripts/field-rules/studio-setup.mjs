@@ -1,37 +1,15 @@
 import { createHash } from "node:crypto";
 import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { normalizeTemplatePackageV1ToV2 } from "@sleinity/template-core";
+import { sevenFieldFixture } from "./seven-field-fixture.mjs";
 import { launchBrowser } from "../fidelity/browser.mjs";
 import { createStudioViteServer } from "../repository/studio-vite-server.mjs";
 const root = process.cwd();
-const output = resolve(root, "fidelity/evidence/studio-phase-5-setup");
+const output = resolve(process.env.STUDIO_SETUP_EVIDENCE ?? resolve(root, "fidelity/evidence/studio-phase-5-setup"));
 const withoutSourceFidelity = process.argv.includes("--without-source-fidelity");
 await mkdir(output, { recursive: true });
 await Promise.all([rm(resolve(output, "failure.png"), { force: true }), rm(resolve(output, "failure.txt"), { force: true })]);
-const fixture = JSON.parse(await readFile(resolve(root, "src/template-package/fixtures/figma-plugin-v0.4.1.json"), "utf8"));
-const packageValue = normalizeTemplatePackageV1ToV2(fixture).package;
-if (!packageValue) throw new Error("Integration source must normalize.");
-packageValue.name = "Seven field proof";
-packageValue.fontRequirements = [];
-for (const node of Object.values(packageValue.nodes)) {
-  if (node.type === "TEXT") {
-    node.text.fontFamily = "sans-serif";
-    if (node.extensions?.figma?.style) node.extensions.figma.style.fontFamily = "sans-serif";
-  }
-}
-packageValue.nodes[packageValue.rootNodeId].appearance.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1, a: 1 }, opacity: 1, visible: true, blendMode: "NORMAL" }];
-packageValue.editableFields = [
-  { id: "text:headline", type: "text", label: "Headline", binding: { kind: "text-characters", nodeId: "58:57" }, defaultValue: "Headline", configuration: {} },
-  { id: "textarea:body", type: "textarea", label: "Body", binding: { kind: "text-characters", nodeId: "58:60" }, defaultValue: "One\nTwo", configuration: {} },
-  { id: "image:hero", type: "image", label: "Hero", binding: { kind: "image-content", nodeId: "58:61" }, defaultValue: { assetId: packageValue.nodes["58:61"].image.assetId, placement: { mode: "imported" } }, configuration: { replacementPlacement: "fill" } },
-  { id: "color:color", type: "color", label: "Brand", controlRole: "brand-color", binding: { kind: "solid-fill-color", nodeId: packageValue.rootNodeId, sourceIndex: 0 }, defaultValue: "#ffffff", configuration: {} },
-  { id: "number:amount", type: "number", label: "Amount", binding: { kind: "text-characters", nodeId: "58:76" }, defaultValue: 10, configuration: {} },
-  { id: "date:date", type: "date", label: "Date", binding: { kind: "text-characters", nodeId: "58:79" }, defaultValue: "2026-11-04", configuration: {} },
-  { id: "boolean:visible", type: "boolean", label: "Show body", binding: { kind: "structural-visibility", nodeId: "58:60" }, defaultValue: true, configuration: {} },
-];
-packageValue.editableFieldOrder = packageValue.editableFields.map((field) => field.id);
-packageValue.referencePreview = { assetId: packageValue.nodes["58:61"].image.assetId, width: packageValue.canvas.width, height: packageValue.canvas.height };
+const packageValue = await sevenFieldFixture();
 const file = (value, name = "fields-v2.json") => ({ name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)) });
 
 const server = await createStudioViteServer();
@@ -44,7 +22,7 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const checks = [];
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
-const step = (name) => page.locator(".setup-navigation").getByRole("button", { name, exact: true }).click();
+const step = (name) => page.getByRole("navigation", {name:"Template setup"}).getByRole("button", { name, exact: true }).click();
 const apply = () => page.getByRole("button", { name: "Apply changes", exact: true }).click();
 const expandField = async (name, controlLabel) => {
   const card = page.locator('.studio-field-rule-list').getByRole('button', { name, exact: true });
@@ -60,6 +38,7 @@ const allFields = async () => {
   if (await expanded.count()) await expanded.click();
 };
 const openSettings = async (card = page.getByTestId('template-card').first()) => {
+  if (!await card.isVisible()) await page.getByRole("button", {name:"Open Library",exact:true}).first().click();
   await card.getByRole('button', { name: /Actions for/ }).click();
   await page.getByRole('menuitem', { name: 'Template Settings', exact: true }).click();
 };
@@ -86,6 +65,7 @@ const assertWorkspaceFits = async (label) => {
 };
 try {
   await page.goto(server.resolvedUrls.local[0]);
+  await page.getByRole("button", {name:"Open Library",exact:true}).first().click();
   await page.getByRole("button", { name: "Add template", exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await page.locator('.setup-package-dropzone').focus(); await page.keyboard.press('Enter');
@@ -132,6 +112,10 @@ try {
   await page.getByRole("menuitem", { name: /^After .*position / }).click();
   assert((await page.locator('[aria-live="polite"]').allTextContents()).some((value) => value.includes('Accepted headline moved to position 2')), 'Accessible field reordering announces the accepted position.');
   assert(await page.locator('[data-field-reorder-key="text:headline"]').evaluate((node) => node === document.activeElement), 'Accessible field reordering restores focus to the moved field.');
+  await page.getByRole("button",{name:"Undo reorder"}).click();
+  assert((await page.locator(".field-rule-card").first().innerText()).includes("Accepted headline"),"Undo restores the original first field");
+  await page.getByRole("button",{name:"Reorder options for Accepted headline",exact:true}).click();
+  await page.getByRole("menuitem",{name:/^After .*position /}).click();
   await step("Fonts"); await step("Checks"); await step("Fields");
   await expandField("Accepted headline", "Maximum characters");
   assert(await page.getByLabel("Maximum characters", { exact: true }).inputValue() === "80", "Navigation must preserve accepted rules.");
@@ -139,12 +123,7 @@ try {
   assert((await page.locator(".studio-field-rule-list .field-rule-card").first().textContent()).includes("Body"), "Navigation must preserve order.");
   checks.push("Five-step navigation preserves accepted label, rule and ordering; single-source controls stay simple");
   assert(await page.getByLabel('Search fields', { exact: true }).count() === 0, 'Fields does not expose search.');
-  const fieldFilters = page.getByLabel('Field filters', { exact: true });
-  const chooseType = async type => {
-    const selector = page.getByLabel('Field type', {exact:true});
-    if (await selector.isVisible()) await selector.selectOption(type.toLowerCase());
-    else await fieldFilters.getByRole('button', {name:new RegExp('^'+type)}).click();
-  };
+  const chooseType = type => page.getByLabel('Field type', { exact: true }).selectOption(type.toLowerCase());
   await chooseType('Image');
   assert(await page.locator('.studio-field-rule-list .field-rule-card').count() === 1 && (await page.locator('.studio-field-rule-list').innerText()).includes('Hero'), 'Type filtering shows only matching fields.');
   await chooseType('All');
@@ -231,9 +210,9 @@ try {
   await audienceInputs.nth(3).fill('Everyone'); await audienceInputs.nth(3).press('Tab');
   assert(await selection.locator('.studio-design-collection__assignment input[list]').count() === 4, 'The Family matrix reuses two property vocabularies across its design rows.');
   await selection.getByRole('button', { name: 'Preview', exact: true }).first().click();
-  await page.getByRole('dialog').getByText('Inspect this design before continuing.', { exact: true }).waitFor();
+  await page.getByRole('dialog').getByRole('button', {name:'Close preview'}).waitFor();
   assert(await page.getByRole('dialog').locator('.studio-setup-canvas').count() === 1, 'The historical Preview action opens the established inspection drawer.');
-  await page.getByRole('button', { name: 'Close details', exact: true }).click();
+  await page.getByRole('button', { name: 'Close preview', exact: true }).click();
   const matrixGeometry = await selection.evaluate(root => {
     const header = root.querySelector('.studio-design-collection__header');
     const rows = [...root.querySelectorAll('[data-design-row]')];
@@ -318,10 +297,10 @@ try {
     const toolbar = document.querySelector('.inspection-preview-toolbar');
     const scale = document.querySelector('.inspection-preview-toolbar__scale');
     const select = document.querySelector('.studio-check-filters .ui-select__indicator');
-    return { filters: getComputedStyle(filters).borderTopWidth, top: getComputedStyle(toolbar).borderTopWidth, bottom: getComputedStyle(toolbar).borderBottomWidth, scale: getComputedStyle(scale).borderTopWidth, indicatorRight: parseFloat(getComputedStyle(select).right) };
+    return { filters: getComputedStyle(filters).borderTopWidth, top: getComputedStyle(toolbar).borderTopWidth, bottom: getComputedStyle(toolbar).borderBottomWidth, zoomGap: toolbar.querySelector('.inspection-preview-toolbar__zoom').getBoundingClientRect().left - toolbar.querySelector('.inspection-preview-toolbar__fit').getBoundingClientRect().right, scale: getComputedStyle(scale).fontVariantNumeric, indicatorRight: parseFloat(getComputedStyle(select).right) };
   });
   assert(chrome.filters === '0px' && chrome.top === '0px' && chrome.bottom === '0px', 'Checks filter and preview toolbar omit separator strokes.');
-  assert(chrome.scale === '1px' && chrome.indicatorRight >= 12, 'Zoom has a matching box and select chevrons have an inset.');
+  assert(chrome.scale.includes('tabular-nums') && chrome.zoomGap >= 0 && chrome.zoomGap <= 16 && chrome.indicatorRight >= 12, 'Fit and Zoom share a compact toolbar, the scale uses tabular numbers and select chevrons have an inset.');
   const issuesScope = page.getByLabel('Show issues from', { exact: true });
   const previewScope = page.getByLabel('Preview design', { exact: true });
   assert(await page.getByPlaceholder('Search issues').count() === 0 && await page.getByLabel('Area', { exact: true }).count() === 0 && await page.getByText('Technical filters', { exact: true }).count() === 0, 'Checks exposes only design scope and Status.');
@@ -378,7 +357,7 @@ try {
   assert(await page.locator('[data-template-field-session-v2-revision]').count() === 1, 'Validate mounts exactly one session renderer.');
   await page.evaluate(() => {
     [...document.querySelectorAll('button')].find(button => button.textContent === 'Check again').click();
-    [...document.querySelectorAll('.setup-navigation button')].find(button => button.textContent.trim().endsWith('Fields')).click();
+    [...document.querySelectorAll('.mt-wizard-index nav button')].find(button => button.textContent.trim().endsWith('Fields')).click();
   });
   assert(await page.getByLabel('Settings for').inputValue() === `design:${intendedVariant}`, 'Leaving Validate during traversal restores the selected editing scope.');
   await step('Checks');
@@ -443,6 +422,7 @@ try {
   // The original exact-ZIP/font journey stays required by default.
   if (!withoutSourceFidelity) {
     await page.goto(server.resolvedUrls.local[0]);
+    await page.getByRole("button", {name:"Open Library",exact:true}).first().click();
     await page.getByRole("button", { name: "Add template", exact: true }).click();
     const manifest = JSON.parse(await readFile(resolve(root, "fidelity/fixtures.json"), "utf8"));
     const zipFixture = manifest.fixtures.find((entry) => entry.id === "exporter-061-deal-of-the-week-post");
@@ -452,8 +432,20 @@ try {
     await page.getByRole("button", { name: "Continue to fonts", exact: true }).click();
     await screenshotPair('fonts-missing');
     assert(await page.getByRole('button', { name: 'Inspect text', exact: true }).count() === 0, 'Fonts has no inspection workflow.');
+    await page.evaluate(async root => {
+      const {getManagedFontRegistry}=await import("/@fs/"+root+"/packages/template-browser/src/fonts.ts");
+      const {TemplateStorageBlockedError}=await import("/@fs/"+root+"/packages/template-browser/src/persistence.ts");
+      const registry=getManagedFontRegistry();
+      const native=registry.registerUploadedFont;
+      registry.registerUploadedFont=async () => {
+        registry.registerUploadedFont=native;
+        throw new TemplateStorageBlockedError("template-package-platform",5);
+      };
+    },root);
     await page.getByRole("button", { name: "Upload font file", exact: true }).click();
     await page.getByTestId("package-font-upload-input").setInputFiles(resolve(root, "apps/studio/src/assets/fonts/rethink-sans-600.ttf"));
+    await page.getByRole("button",{name:"Retry upload",exact:true}).click();
+    checks.push("A controlled blocked font upload retains the selected file for manual Retry");
     await page.locator('[data-font-ui-status="Ready"]').waitFor();
     await page.getByRole('heading', { name: 'All required fonts are available', exact: true }).waitFor();
     assert(await page.getByRole('button', { name: 'Continue to checks', exact: true }).isEnabled(), 'Font preparation completes before leaving Fonts.');
@@ -481,8 +473,8 @@ try {
     checks.push("Hash-gated real ZIP, exact font upload, rejected and accepted font replacement, retained field configuration");
     const acceptedFontHash = await page.locator('[data-font-linked-binary-hash]').getAttribute('data-font-linked-binary-hash');
     await step("Review"); await page.getByRole("button", { name: "Save template", exact: true }).click();
-    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
-    await openSettings(page.locator('article').filter({ hasText: 'Single design' }));
+    await page.getByRole("complementary", {name:"Template library"}).waitFor();
+    await openSettings(page.getByTestId('template-card').filter({hasNotText:'Seven field proof'}).first());
     await step('Fonts');
     assert(await page.locator('[data-font-linked-binary-hash]').getAttribute('data-font-linked-binary-hash') === acceptedFontHash, 'Saved V2 source reopens exact fonts without rebuilding fields');
     await step('Fields'); await expandField('Accepted ZIP field', 'Label');

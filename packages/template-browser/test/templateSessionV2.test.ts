@@ -33,6 +33,7 @@ import {
 } from "../src/session/templateFieldFamilySessionV2";
 import {
   createTemplateSessionV2,
+  projectTemplatePackageV2ToRendererV1,
   type BooleanFieldControllerV2,
   type ColorFieldControllerV2,
   type DateFieldControllerV2,
@@ -602,19 +603,24 @@ const familySession = createTemplateFieldFamilySessionV2({ repository, objectUrl
   author.load(family);
   const common = family.fields.find((field) => field.id === "text:title")!;
   assert(common.type === "text", "Family authoring needs Text.");
-  author.configure({ fields: [{ ...common, configuration: { choices: { mode: "suggested", options: [{ id: "a", value: "A" }, { id: "b", value: "B" }, { id: "c", value: "C" }] } } }] });
-  author.configure({ variants: [{ id: "b", fieldOverrides: { "text:title": { type: "text", configuration: { choices: { mode: "restricted", options: [{ id: "a", value: "Hi" }, { id: "d", value: "D" }] } } } } }] });
+  author.configure({ fields: [{ ...common, description: "Use a short title.", configuration: { choices: { mode: "suggested", options: [{ id: "a", value: "A" }, { id: "b", value: "B" }, { id: "c", value: "C" }] } } }] });
+  assert(author.getFieldControllers().find((field) => field.id === "text:title")?.description === "Use a short title.", "An inheriting design exposes shared guidance.");
+  author.configure({ variants: [{ id: "b", fieldOverrides: { "text:title": { type: "text", description: "Choose a title for this design.", configuration: { choices: { mode: "restricted", options: [{ id: "a", value: "Hi" }, { id: "d", value: "D" }] } } } } }] });
   author.selectVariant("b");
   const selected = author.getFieldControllers().find((field) => field.id === "text:title") as TextFieldControllerV2;
+  assert(selected.description === "Choose a title for this design.", "A variant controller exposes its own guidance.");
   assert(selected.configuration.choices!.options.map((option) => option.id).join() === "a,d", "Family choice overrides must replace atomically, never merge stable IDs.");
   assert(!selected.setValue("B").accepted && selected.selectChoice("d").accepted, "Restricted effective options are enforced by ordinary controllers.");
   const saved = await author.save();
   const restored = createTemplateFieldFamilySessionV2({ repository, objectUrls });
   await restored.loadSaved(saved.id);
   assert(JSON.stringify(restored.getSnapshot().family) === JSON.stringify(saved.family), "Family common/variant configuration must persist unchanged.");
-  restored.configure({ variants: [{ id: "b", fieldOverrides: { "text:title": { type: "text", configuration: { choices: null } } } }] });
+  assert(restored.getFieldControllers().find((field) => field.id === "text:title")?.description === selected.description, "Saved guidance survives Family restore.");
+  restored.configure({ variants: [{ id: "b", fieldOverrides: { "text:title": { type: "text", description: null, configuration: { choices: null } } } }] });
+  assert(restored.getFieldControllers().find((field) => field.id === "text:title")?.description === undefined, "Explicit null clears guidance for this design.");
   assert(!(restored.getFieldControllers().find((field) => field.id === "text:title") as TextFieldControllerV2).configuration.choices, "Explicit null clears common choices.");
   restored.configure({ variants: [{ id: "b", fieldOverrides: {} }] });
+  assert(restored.getFieldControllers().find((field) => field.id === "text:title")?.description === "Use a short title.", "Removing a variant override restores shared guidance.");
   assert((restored.getFieldControllers().find((field) => field.id === "text:title") as TextFieldControllerV2).configuration.choices!.options.length === 3, "Removing the override restores common choice configuration.");
   author.dispose(); restored.dispose();
 }
@@ -1307,4 +1313,22 @@ for (const kind of ["single", "family"] as const) {
   assert(revoked === 0, "An in-flight repository write retains source assets after session disposal.");
   finish(); await pending;
   assert(Number(revoked) === 1, "Completed repository writes release their temporary asset ownership.");
+}
+
+{
+  const source = v2Package();
+  const detached = projectTemplatePackageV2ToRendererV1(source);
+  const nodeId = source.rootNodeId;
+  detached.nodes[nodeId].name = "Public projection edit";
+  assert(source.nodes[nodeId].name !== detached.nodes[nodeId].name, "Public projection is independent from host-owned nodes.");
+  const session = createTemplateSessionV2();
+  session.load(source);
+  const snapshot = session.getSnapshot();
+  assert(snapshot.workingPackage!.nodes === snapshot.rendererPackage!.nodes && Object.isFrozen(snapshot.rendererPackage!.nodes[nodeId]),
+    "Published views can safely share frozen session-owned nodes.");
+  source.nodes[nodeId].name = "Host edit";
+  assert(snapshot.rendererPackage!.nodes[nodeId].name !== source.nodes[nodeId].name, "Host edits cannot mutate published render data.");
+  session.beginRuntimeEvidencePublication();
+  assert(session.getSnapshot().fields === snapshot.fields, "Starting publication preserves unchanged canonical field rows.");
+  session.dispose();
 }

@@ -15,7 +15,13 @@ import { loadExactFontManifest } from "../fidelity/fonts.mjs";
 const root = process.cwd();
 const version = await resolveFixedRuntimeVersion(root);
 const runId = new Date().toISOString().replaceAll(/[:.]/gu, "-");
-const requestedOutput = process.argv[2] ??
+const args = process.argv.slice(2);
+const deferFidelity = args.includes("--defer-fidelity");
+const positionals = args.filter(arg => arg !== "--defer-fidelity");
+if (positionals.length > 1 || positionals.some(arg => arg.startsWith("--"))) {
+  throw new Error("Usage: release-local:verify [output-directory] [--defer-fidelity]");
+}
+const requestedOutput = positionals[0] ??
   path.join("release-verification-artifacts", `sdk-v${version}-${runId}`);
 const output = path.resolve(root, requestedOutput);
 const packages = await loadRuntimePackageDefinitions(root);
@@ -42,8 +48,15 @@ for (const packageValue of packages) run(pnpmExecutable, ["--filter", packageVal
 const source = await sourceIdentity(root);
 const fixtureManifest = loadManifest();
 const fixtures = selectSdkGateFixtures(fixtureManifest);
-for (const fixture of fixtures) verifyFixture(fixtureManifest, fixture);
-const fonts = loadExactFontManifest(fixtures.flatMap(item => item.requiredFonts ?? [])).fonts;
+// Assembly may happen before the fidelity inputs are available. The tracked
+// fixture identities still travel with the candidate. Fidelity and release
+// gates independently require all exact fixture and font bytes.
+const fonts = deferFidelity
+  ? []
+  : loadExactFontManifest(fixtures.flatMap(item => item.requiredFonts ?? [])).fonts;
+if (!deferFidelity) {
+  for (const fixture of fixtures) verifyFixture(fixtureManifest, fixture);
+}
 for (const packageValue of packages) {
   run(pnpmExecutable, ["pack", "--pack-destination", output], {
     cwd: path.join(root, "packages", packageValue.directory),
@@ -62,7 +75,9 @@ for (const item of packages) {
 }
 const documentNames = [...delivery.files.map(item => item.file), deliveryManifestName];
 const manifest = validateCandidateManifest({ schemaVersion: "local-sdk-candidate-v1", candidateId, version, published: false,
-  certification: "not-yet-verified", createdAt: new Date().toISOString(), source,
+  certification: "not-yet-verified",
+  fidelityInputs: deferFidelity ? "deferred" : "verified",
+  createdAt: new Date().toISOString(), source,
   environment: { node: process.version, platform: process.platform, arch: process.arch,
     packageManager: spawnSync(pnpmExecutable, ["--version"], { encoding: "utf8" }).stdout.trim() },
   archives, documents: await Promise.all(documentNames.map(file => fileIdentity(output, file))),

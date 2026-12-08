@@ -1,3 +1,5 @@
+import { validateRcResourceMembers } from "./rcProducerContract";
+import { acceptedFigmaProducerVersions, getFigmaProducerPolicy } from "../figmaProducerPolicy";
 import {
   parseTemplatePackage,
   type ParseTemplatePackageResult,
@@ -361,14 +363,15 @@ function loadBundleSource(reader: ZipBundleReader, requireCurrentExporter: boole
   diagnostics.push(...template.diagnostics);
 
   const rawSource = isRecord(template.value) && isRecord(template.value.source) ? template.value.source : null;
+  const producerPolicy = getFigmaProducerPolicy(rawSource);
   const sourceAdmitted = !requireCurrentExporter || (isRecord(template.value) &&
-    template.value.schemaVersion === "1.0" && rawSource?.pluginVersion === "0.6.1");
+    template.value.schemaVersion === "1.0" && producerPolicy !== null);
   if (!sourceAdmitted) {
     diagnostics.push(diagnostic(
       "SOURCE_EXPORTER_VERSION_UNSUPPORTED", "error", "source",
-      "This SDK requires a source-schema 1.0 ZIP from exporter 0.6.1.",
+      `This SDK requires a source-schema 1.0 ZIP from one of these exporter versions: ${acceptedFigmaProducerVersions.join(", ")}.`,
       { path: "template.json/source/pluginVersion", details: {
-        validationStage: "raw-source", requiredExporterVersion: "0.6.1",
+        validationStage: "raw-source", acceptedExporterVersions: [...acceptedFigmaProducerVersions],
         sourceSchemaVersion: isRecord(template.value) ? template.value.schemaVersion : null,
         receivedExporterVersion: rawSource?.pluginVersion ?? null,
       } },
@@ -489,47 +492,51 @@ function loadBundleSource(reader: ZipBundleReader, requireCurrentExporter: boole
 
   if (template.value !== null && sourceAdmitted) {
     const sourceContract = validateTemplatePackageBundleSource(template.value);
-    diagnostics.push(...sourceContract.diagnostics);
-    const normalization = normalizeTemplatePackageBundleTemplate(template.value, {
-      motionData: motion.value,
-      mcpData: mcp.value,
-    });
-    normalizedTemplateJson = normalization.normalizedTemplateJson;
-    compatibility = normalization.compatibility;
-    diagnostics.push(...normalization.diagnostics);
-
-    parseResult = parseTemplatePackage(normalizedTemplateJson);
-    packageValue = parseResult.package;
-    validation = parseResult.validation;
-    packageDiagnostics = parseResult.diagnostics;
-    if (packageValue) originalPackageValue = cloneValue(packageValue);
-
-    if (packageValue && motion.value !== undefined) {
-      const linkedMotion = linkPackageMotionValue(
-        packageValue,
-        motion.value,
-        motionPath,
-      );
-      packageValue = linkedMotion.packageValue;
-      validation = validateTemplatePackage(packageValue);
-      packageDiagnostics = validation.diagnostics;
-      parseResult = {
-        ...parseResult,
-        package: packageValue,
-        validation,
-        diagnostics: packageDiagnostics,
-      };
-      originalPackageValue = cloneValue(packageValue);
-    }
-
-    if (packageValue) {
-      const bridge = packageValue.assets as unknown as TemplateAssetBridge;
-      assetResolutions = collectTemplateAssetRefs(packageValue).map((ref) =>
-        assetRegistryResult.registry.resolve(ref, bridge),
-      );
-      assetResolutions.forEach((resolution) => {
-        diagnostics.push(...resolution.diagnostics);
+    const resourceMembers = producerPolicy?.requiresCaptureEnvelopes && isRecord(template.value) ? validateRcResourceMembers(template.value,reader,assetRegistryResult.registry) : [];
+    diagnostics.push(...sourceContract.diagnostics,...resourceMembers);
+    // RC envelope failures retain raw evidence and never enter adaptation.
+    if (!producerPolicy?.requiresCaptureEnvelopes || (sourceContract.readable && resourceMembers.length === 0)) {
+      const normalization = normalizeTemplatePackageBundleTemplate(template.value, {
+        motionData: motion.value,
+        mcpData: mcp.value,
       });
+      normalizedTemplateJson = normalization.normalizedTemplateJson;
+      compatibility = normalization.compatibility;
+      diagnostics.push(...normalization.diagnostics);
+
+      parseResult = parseTemplatePackage(normalizedTemplateJson);
+      packageValue = parseResult.package;
+      validation = parseResult.validation;
+      packageDiagnostics = parseResult.diagnostics;
+      if (packageValue) originalPackageValue = cloneValue(packageValue);
+
+      if (packageValue && motion.value !== undefined) {
+        const linkedMotion = linkPackageMotionValue(
+          packageValue,
+          motion.value,
+          motionPath,
+        );
+        packageValue = linkedMotion.packageValue;
+        validation = validateTemplatePackage(packageValue);
+        packageDiagnostics = validation.diagnostics;
+        parseResult = {
+          ...parseResult,
+          package: packageValue,
+          validation,
+          diagnostics: packageDiagnostics,
+        };
+        originalPackageValue = cloneValue(packageValue);
+      }
+
+      if (packageValue) {
+        const bridge = packageValue.assets as unknown as TemplateAssetBridge;
+        assetResolutions = collectTemplateAssetRefs(packageValue).map((ref) =>
+          assetRegistryResult.registry.resolve(ref, bridge),
+        );
+        assetResolutions.forEach((resolution) => {
+          diagnostics.push(...resolution.diagnostics);
+        });
+      }
     }
   }
 

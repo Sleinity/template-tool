@@ -1,5 +1,9 @@
 # Source-to-Scene Mapping Inventory
 
+## RC.2 geometry mapping (E5b)
+
+[ADR 0100](decisions/0100-rc2-axis-aligned-geometry-and-png-viewport.md) adds a version-gated import normalization record. Scene bounds and sizing use current canonical values, linking only the relevant captured properties, selected normalization and losing legacy candidates. A value changed from basePackage is `user-working-package`; a current value without baseline context is never overwritten by source history. Root history is retained once. `geometryCapture` remains in unmapped raw evidence: selecting specific numeric fields does not map the complete contract. Other captures retain their observational status. 0.6.1/RC.1 scene output remains exact; no scene type or approved snapshot change.
+
 The machine-readable registry is `src/template-package/scene/sourceToSceneMapping.ts`. It records a stable ID, feature family, raw paths, canonical path, scene destination, current resolved destination, current consumers, authority ID, mapping strategy, and limitation.
 
 ## Coverage summary

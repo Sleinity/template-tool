@@ -1,0 +1,1359 @@
+{
+  "date": "2026-11-30",
+  "browser": "149.0.7827.55",
+  "platform": [
+    "darwin",
+    "arm64"
+  ],
+  "node": "v24.22.3",
+  "fixtures": [
+    [
+      "hiring-rc2",
+      "template-package-now-hiring-v0.6.2-rc.2.zip",
+      "82647e63f933f2d50b387b754f3b50c1acc0df5abc168c197acd456f7dba9fd9"
+    ],
+    [
+      "hiring-legacy",
+      "template-package-now-hiring-v0.6.1.zip",
+      "43059fd365c366b4723afc54c03634a84a3adba51cc504efc4d6c9be3d0e6cbc"
+    ],
+    [
+      "car-rc2",
+      "template-package-car-liggend-wit-v0.6.2-rc.2.zip",
+      "db111f898d135a3cf8ac04ffd0603b420f125e1302e1c4a6c0febadf5248cadb"
+    ],
+    [
+      "car-legacy",
+      "template-package-car-liggend-wit-v0.6.1.zip",
+      "55364ff9bcf5f1326020d221ed6be499d44a99b5ec4e2cbc8b5b7f99b179ccda"
+    ]
+  ],
+  "fonts": [
+    [
+      "geist-mono-500-normal",
+      "90b15711dc3779b2e64e8aff5228154dd019a90bce4947549c4a8a8a43f2ac25"
+    ],
+    [
+      "inter-tight-700-normal",
+      "4b8ef9ed255ebe7341aa566554c0f3e87ee10ce06d2085f07ccf66f41ef96c28"
+    ],
+    [
+      "rethink-sans-600-normal",
+      "523d8be1ea86cb2563d503c8de51bfd2c69ab78cdfb72038873adf9cdfcbe2be"
+    ]
+  ],
+  "sourceSha256": {
+    "apps/studio/src/field-rules/deferredFieldDrafts.ts": "5df47b9c2e21f793d985b139943e31d0fa22b9554a2b4b81bbdc370e55060a3c",
+    "apps/studio/src/setup/SetupPreview.tsx": "19b348d9af1f73cbae035d03bd4b8300fa2fd899b689554044f531b93398dbc4",
+    "apps/studio/src/workspace/DraftEditor.tsx": "303deec066192f48798bc4e45d7be709ff574ce4e5dd27347ffadca320866acd",
+    "apps/studio/src/workspace/studioRecords.ts": "02bf3c14a426873478fe4bc057ba15fd475a938c38196555b2fac3d37341f69c",
+    "packages/template-browser/src/persistence/templateRecovery.ts": "c711f1fba8ce88f6c4bf41b6bc4ef0963cf4023139603f37510d23b5e2c8a395",
+    "packages/template-browser/src/session/fieldRenderEvidence.ts": "b6c10b35b4db2493a898de8f4fcd1dfccfd3aa5a4df2de06c0a736e83755ce48",
+    "packages/template-browser/src/session/projectOwnedRendererPackage.ts": "0f5987ecbbf67d7200395c6f8a89897e60d5f054fb44db2bf36c28718c297743",
+    "packages/template-browser/src/session/templateSessionV2.ts": "edcd9b2f4507aec52fbbb4562107476fa4020f2f279ab62448e635460a4c9e50",
+    "packages/template-browser/src/session/templateFieldFamilySessionV2.ts": "00e957220bf9bec0f3cda309cb3c0c09407c84a8fb69b586d8614714ae8516c7",
+    "packages/template-react/src/render/TemplatePackageRenderer.tsx": "9e2d6a85ef4a939e9978cc1b140bf6e9c01acb9b9ab2175bca115a8b9a1e8469"
+  },
+  "productionBenchmarkBundles": {
+    "before": {
+      "file": "index-CAhejrN-.js",
+      "sha256": "895900d737efa37a9adcadabd626a049f979845f2a573f8d56ee015cc1d901fb"
+    },
+    "current": {
+      "file": "index-DVGg-PzU.js",
+      "sha256": "ecc2b4818d920d5a962deb6095cbd07f7465e6ce21e57fad19dd81809ef90e70"
+    }
+  },
+  "pairedTrials": [
+    {
+      "workload": "now-hiring-rc2-1x",
+      "version": "before",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 71.2,
+          "pasteToReadyMs": 88.2,
+          "longestMutationMs": 4.4,
+          "longestProjectionMs": 1.1,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 71.0,
+          "pasteToReadyMs": 87.2,
+          "longestMutationMs": 4.1,
+          "longestProjectionMs": 1.1,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 74.0,
+          "pasteToReadyMs": 90.9,
+          "longestMutationMs": 4.2,
+          "longestProjectionMs": 1.1,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 0.5,
+        "pasteHandlerMs": 0.3,
+        "pasteToPreviewMs": 71.2,
+        "pasteToReadyMs": 88.2,
+        "longestMutationMs": 4.2,
+        "longestProjectionMs": 1.1,
+        "longestTaskMs": 0,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-rc2-1x",
+      "version": "current",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.4,
+          "pasteToPreviewMs": 71.7,
+          "pasteToReadyMs": 87.1,
+          "longestMutationMs": 2.9,
+          "longestProjectionMs": 0.1,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 77.3,
+          "pasteToReadyMs": 93.5,
+          "longestMutationMs": 3.4,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 75.7,
+          "pasteToReadyMs": 91.5,
+          "longestMutationMs": 3.1,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 0.5,
+        "pasteHandlerMs": 0.3,
+        "pasteToPreviewMs": 75.7,
+        "pasteToReadyMs": 91.5,
+        "longestMutationMs": 3.1,
+        "longestProjectionMs": 0,
+        "longestTaskMs": 0,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-061-1x",
+      "version": "before",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 72.4,
+          "pasteToReadyMs": 88.4,
+          "longestMutationMs": 2,
+          "longestProjectionMs": 0.2,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 67.8,
+          "pasteToReadyMs": 81.5,
+          "longestMutationMs": 1.9,
+          "longestProjectionMs": 0.2,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.1,
+          "pasteToPreviewMs": 69.8,
+          "pasteToReadyMs": 84.5,
+          "longestMutationMs": 2,
+          "longestProjectionMs": 0.2,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 0.5,
+        "pasteHandlerMs": 0.2,
+        "pasteToPreviewMs": 69.8,
+        "pasteToReadyMs": 84.5,
+        "longestMutationMs": 2,
+        "longestProjectionMs": 0.2,
+        "longestTaskMs": 0,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-061-1x",
+      "version": "current",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 0.4,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 68.2,
+          "pasteToReadyMs": 83.3,
+          "longestMutationMs": 1.7,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 0.6,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 57.9,
+          "pasteToReadyMs": 73.5,
+          "longestMutationMs": 3.7,
+          "longestProjectionMs": 0.1,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 66.9,
+          "pasteToReadyMs": 81.7,
+          "longestMutationMs": 1.5,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 0.5,
+        "pasteHandlerMs": 0.2,
+        "pasteToPreviewMs": 66.9,
+        "pasteToReadyMs": 81.7,
+        "longestMutationMs": 1.7,
+        "longestProjectionMs": 0,
+        "longestTaskMs": 0,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "mixed-car-family-1x",
+      "version": "before",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.4,
+          "pasteToPreviewMs": 100.3,
+          "pasteToReadyMs": 110.3,
+          "longestMutationMs": 10.5,
+          "longestProjectionMs": 2.3,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 94.2,
+          "pasteToReadyMs": 103.6,
+          "longestMutationMs": 9.4,
+          "longestProjectionMs": 2,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 0.6,
+          "pasteHandlerMs": 0.4,
+          "pasteToPreviewMs": 104.8,
+          "pasteToReadyMs": 114.6,
+          "longestMutationMs": 9.7,
+          "longestProjectionMs": 2.2,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 0.5,
+        "pasteHandlerMs": 0.4,
+        "pasteToPreviewMs": 100.3,
+        "pasteToReadyMs": 110.3,
+        "longestMutationMs": 9.7,
+        "longestProjectionMs": 2.2,
+        "longestTaskMs": 0,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "mixed-car-family-1x",
+      "version": "current",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 1,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 82.9,
+          "pasteToReadyMs": 91.3,
+          "longestMutationMs": 8,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.2,
+          "pasteToPreviewMs": 85.1,
+          "pasteToReadyMs": 93.6,
+          "longestMutationMs": 8.7,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 0.5,
+          "pasteHandlerMs": 0.3,
+          "pasteToPreviewMs": 88.1,
+          "pasteToReadyMs": 96.9,
+          "longestMutationMs": 6.9,
+          "longestProjectionMs": 0.1,
+          "longestTaskMs": 0,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 0.5,
+        "pasteHandlerMs": 0.2,
+        "pasteToPreviewMs": 85.1,
+        "pasteToReadyMs": 93.6,
+        "longestMutationMs": 8,
+        "longestProjectionMs": 0,
+        "longestTaskMs": 0,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-rc2-4x",
+      "version": "before",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 2.3,
+          "pasteHandlerMs": 1.1,
+          "pasteToPreviewMs": 160.1,
+          "pasteToReadyMs": 226.1,
+          "longestMutationMs": 18.2,
+          "longestProjectionMs": 5.5,
+          "longestTaskMs": 82,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1.8,
+          "pasteToPreviewMs": 169.4,
+          "pasteToReadyMs": 240.4,
+          "longestMutationMs": 18.7,
+          "longestProjectionMs": 4.9,
+          "longestTaskMs": 90,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 2.1,
+          "pasteHandlerMs": 2,
+          "pasteToPreviewMs": 167.5,
+          "pasteToReadyMs": 234.1,
+          "longestMutationMs": 18,
+          "longestProjectionMs": 4.8,
+          "longestTaskMs": 88,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 3,
+          "keyToInputP95Ms": 2,
+          "pasteHandlerMs": 1,
+          "pasteToPreviewMs": 165.7,
+          "pasteToReadyMs": 237.0,
+          "longestMutationMs": 17.7,
+          "longestProjectionMs": 4,
+          "longestTaskMs": 86,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 4,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1.9,
+          "pasteToPreviewMs": 170.1,
+          "pasteToReadyMs": 241.4,
+          "longestMutationMs": 17.9,
+          "longestProjectionMs": 4.1,
+          "longestTaskMs": 91,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 2.3,
+        "pasteHandlerMs": 1.8,
+        "pasteToPreviewMs": 167.5,
+        "pasteToReadyMs": 237.0,
+        "longestMutationMs": 18,
+        "longestProjectionMs": 4.8,
+        "longestTaskMs": 88,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-rc2-4x",
+      "version": "current",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 2.2,
+          "pasteHandlerMs": 1.6,
+          "pasteToPreviewMs": 160.5,
+          "pasteToReadyMs": 230.8,
+          "longestMutationMs": 12,
+          "longestProjectionMs": 0.1,
+          "longestTaskMs": 81,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 2.2,
+          "pasteHandlerMs": 1,
+          "pasteToPreviewMs": 155.8,
+          "pasteToReadyMs": 223.6,
+          "longestMutationMs": 12,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 78,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 2,
+          "pasteHandlerMs": 1.3,
+          "pasteToPreviewMs": 159.3,
+          "pasteToReadyMs": 229.1,
+          "longestMutationMs": 12.4,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 80,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 3,
+          "keyToInputP95Ms": 2.3,
+          "pasteHandlerMs": 1.3,
+          "pasteToPreviewMs": 157.3,
+          "pasteToReadyMs": 226.8,
+          "longestMutationMs": 12.7,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 80,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 4,
+          "keyToInputP95Ms": 2.2,
+          "pasteHandlerMs": 1.3,
+          "pasteToPreviewMs": 155.5,
+          "pasteToReadyMs": 225.6,
+          "longestMutationMs": 12.1,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 77,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 2.2,
+        "pasteHandlerMs": 1.3,
+        "pasteToPreviewMs": 157.3,
+        "pasteToReadyMs": 226.8,
+        "longestMutationMs": 12.1,
+        "longestProjectionMs": 0,
+        "longestTaskMs": 80,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-061-4x",
+      "version": "before",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 2.3,
+          "pasteHandlerMs": 1,
+          "pasteToPreviewMs": 144.6,
+          "pasteToReadyMs": 216.5,
+          "longestMutationMs": 7.2,
+          "longestProjectionMs": 0.6,
+          "longestTaskMs": 65,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 2.3,
+          "pasteHandlerMs": 1.2,
+          "pasteToPreviewMs": 144.3,
+          "pasteToReadyMs": 214.3,
+          "longestMutationMs": 8.2,
+          "longestProjectionMs": 0.6,
+          "longestTaskMs": 65,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 2.7,
+          "pasteHandlerMs": 1.1,
+          "pasteToPreviewMs": 139.0,
+          "pasteToReadyMs": 205.3,
+          "longestMutationMs": 7.2,
+          "longestProjectionMs": 0.5,
+          "longestTaskMs": 61,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 3,
+          "keyToInputP95Ms": 3,
+          "pasteHandlerMs": 1.1,
+          "pasteToPreviewMs": 157.3,
+          "pasteToReadyMs": 236.9,
+          "longestMutationMs": 11.9,
+          "longestProjectionMs": 1.1,
+          "longestTaskMs": 77,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 4,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1.2,
+          "pasteToPreviewMs": 143.7,
+          "pasteToReadyMs": 214.9,
+          "longestMutationMs": 8.4,
+          "longestProjectionMs": 1,
+          "longestTaskMs": 64,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 2.4,
+        "pasteHandlerMs": 1.1,
+        "pasteToPreviewMs": 144.3,
+        "pasteToReadyMs": 214.9,
+        "longestMutationMs": 8.2,
+        "longestProjectionMs": 0.6,
+        "longestTaskMs": 65,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "now-hiring-061-4x",
+      "version": "current",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 2.1,
+          "pasteHandlerMs": 1.3,
+          "pasteToPreviewMs": 136.2,
+          "pasteToReadyMs": 202.6,
+          "longestMutationMs": 6.6,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 58,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1,
+          "pasteToPreviewMs": 142.2,
+          "pasteToReadyMs": 211.8,
+          "longestMutationMs": 6.8,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 65,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 2.7,
+          "pasteHandlerMs": 1.4,
+          "pasteToPreviewMs": 150.8,
+          "pasteToReadyMs": 234.9,
+          "longestMutationMs": 7.7,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 73,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 3,
+          "keyToInputP95Ms": 2.5,
+          "pasteHandlerMs": 1.8,
+          "pasteToPreviewMs": 143.2,
+          "pasteToReadyMs": 213.0,
+          "longestMutationMs": 7.2,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 64,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 4,
+          "keyToInputP95Ms": 2.8,
+          "pasteHandlerMs": 1.2,
+          "pasteToPreviewMs": 146.2,
+          "pasteToReadyMs": 218.6,
+          "longestMutationMs": 7.6,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 68,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 2.5,
+        "pasteHandlerMs": 1.3,
+        "pasteToPreviewMs": 143.2,
+        "pasteToReadyMs": 213.0,
+        "longestMutationMs": 7.2,
+        "longestProjectionMs": 0,
+        "longestTaskMs": 65,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "mixed-car-family-4x",
+      "version": "before",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1.6,
+          "pasteToPreviewMs": 207.6,
+          "pasteToReadyMs": 251.4,
+          "longestMutationMs": 43.2,
+          "longestProjectionMs": 9.3,
+          "longestTaskMs": 142,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 2.6,
+          "pasteHandlerMs": 1.2,
+          "pasteToPreviewMs": 208.8,
+          "pasteToReadyMs": 252.2,
+          "longestMutationMs": 40.6,
+          "longestProjectionMs": 9.8,
+          "longestTaskMs": 140,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 0.8,
+          "pasteToPreviewMs": 209.0,
+          "pasteToReadyMs": 250.1,
+          "longestMutationMs": 42.5,
+          "longestProjectionMs": 10,
+          "longestTaskMs": 139,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 3,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1,
+          "pasteToPreviewMs": 209.2,
+          "pasteToReadyMs": 249.7,
+          "longestMutationMs": 40.3,
+          "longestProjectionMs": 8.8,
+          "longestTaskMs": 137,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 4,
+          "keyToInputP95Ms": 2.4,
+          "pasteHandlerMs": 1.2,
+          "pasteToPreviewMs": 214.8,
+          "pasteToReadyMs": 262.5,
+          "longestMutationMs": 43.2,
+          "longestProjectionMs": 9.9,
+          "longestTaskMs": 136,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 2.4,
+        "pasteHandlerMs": 1.2,
+        "pasteToPreviewMs": 209.0,
+        "pasteToReadyMs": 251.4,
+        "longestMutationMs": 42.5,
+        "longestProjectionMs": 9.8,
+        "longestTaskMs": 139,
+        "capturesBeforeSave": 0
+      }
+    },
+    {
+      "workload": "mixed-car-family-4x",
+      "version": "current",
+      "trials": [
+        {
+          "trial": 0,
+          "keyToInputP95Ms": 2.5,
+          "pasteHandlerMs": 1.8,
+          "pasteToPreviewMs": 197.3,
+          "pasteToReadyMs": 238.5,
+          "longestMutationMs": 30.4,
+          "longestProjectionMs": 0.4,
+          "longestTaskMs": 122,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 1,
+          "keyToInputP95Ms": 2.2,
+          "pasteHandlerMs": 0.9,
+          "pasteToPreviewMs": 200.0,
+          "pasteToReadyMs": 240.7,
+          "longestMutationMs": 29.4,
+          "longestProjectionMs": 0.1,
+          "longestTaskMs": 128,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 2,
+          "keyToInputP95Ms": 3,
+          "pasteHandlerMs": 1.4,
+          "pasteToPreviewMs": 215.7,
+          "pasteToReadyMs": 259.9,
+          "longestMutationMs": 33.5,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 160,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 3,
+          "keyToInputP95Ms": 2.5,
+          "pasteHandlerMs": 1.1,
+          "pasteToPreviewMs": 204.0,
+          "pasteToReadyMs": 248.2,
+          "longestMutationMs": 31,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 132,
+          "capturesBeforeSave": 0
+        },
+        {
+          "trial": 4,
+          "keyToInputP95Ms": 2.8,
+          "pasteHandlerMs": 1.3,
+          "pasteToPreviewMs": 220.7,
+          "pasteToReadyMs": 267.7,
+          "longestMutationMs": 34.6,
+          "longestProjectionMs": 0,
+          "longestTaskMs": 141,
+          "capturesBeforeSave": 0
+        }
+      ],
+      "median": {
+        "keyToInputP95Ms": 2.5,
+        "pasteHandlerMs": 1.3,
+        "pasteToPreviewMs": 204.0,
+        "pasteToReadyMs": 248.2,
+        "longestMutationMs": 31,
+        "longestProjectionMs": 0,
+        "longestTaskMs": 132,
+        "capturesBeforeSave": 0
+      }
+    }
+  ],
+  "timingProtocol": "Alternating versions, one discarded warm-up per version and case, independent fresh browser contexts, identical host and ZIP/font bytes. Trial p95 uses floor(.95*(n-1)) of sorted non-paste keydown-to-input observations. Preview and readiness sampled by frame.",
+  "lifecycle": [
+    {
+      "scenario": "hiring-rc2",
+      "version": "current",
+      "hash": "074832d464bb59aa01d33209b59816dac3b777fa4511293549a679d52024beac",
+      "dimensions": [
+        1000,
+        1350
+      ],
+      "composition": true,
+      "caret": true,
+      "unicode": true,
+      "imageReset": true,
+      "blockedStorageRetry": true,
+      "navigationFlush": true,
+      "reopened": true,
+      "latestExport": true,
+      "selection": false
+    },
+    {
+      "scenario": "hiring-legacy",
+      "version": "current",
+      "hash": "074832d464bb59aa01d33209b59816dac3b777fa4511293549a679d52024beac",
+      "dimensions": [
+        1000,
+        1350
+      ],
+      "composition": true,
+      "caret": true,
+      "unicode": true,
+      "imageReset": true,
+      "blockedStorageRetry": true,
+      "navigationFlush": true,
+      "reopened": true,
+      "latestExport": true,
+      "selection": false
+    },
+    {
+      "scenario": "car-mixed-family",
+      "version": "current",
+      "hash": "1ce8c75290e1fc4463e3ef7c131c8b0640476ee6b7f62b230692ce6ad88065e1",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "composition": true,
+      "caret": true,
+      "unicode": true,
+      "imageReset": true,
+      "blockedStorageRetry": true,
+      "navigationFlush": true,
+      "reopened": true,
+      "latestExport": true,
+      "selection": true
+    }
+  ],
+  "nativeProfileBeforeRowReuse": [
+    {
+      "files": [
+        "hiring-legacy"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "hiring-legacy"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "hiring-legacy"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "hiring-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "hiring-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "hiring-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "car-legacy",
+        "car-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "car-legacy",
+        "car-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    },
+    {
+      "files": [
+        "car-legacy",
+        "car-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 144
+      }
+    }
+  ],
+  "nativeProfileAfterRowReuse": [
+    {
+      "files": [
+        "hiring-legacy"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 513.7000000178814,
+      "shape": {
+        "nodes": 11,
+        "fields": 6,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.063256,
+        "ScriptDuration": 0.43984599999999996,
+        "LayoutDuration": 0.024527,
+        "RecalcStyleDuration": 0.033554
+      }
+    },
+    {
+      "files": [
+        "hiring-legacy"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 388.59999999403954,
+      "shape": {
+        "nodes": 11,
+        "fields": 6,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.032866,
+        "ScriptDuration": 0.42138000000000003,
+        "LayoutDuration": 0.023697,
+        "RecalcStyleDuration": 0.031437
+      }
+    },
+    {
+      "files": [
+        "hiring-legacy"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 385.09999999403954,
+      "shape": {
+        "nodes": 11,
+        "fields": 6,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.035388,
+        "ScriptDuration": 0.42102600000000007,
+        "LayoutDuration": 0.02317,
+        "RecalcStyleDuration": 0.030721
+      }
+    },
+    {
+      "files": [
+        "hiring-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 406.90000000596046,
+      "shape": {
+        "nodes": 11,
+        "fields": 6,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.220901,
+        "ScriptDuration": 0.551089,
+        "LayoutDuration": 0.02358,
+        "RecalcStyleDuration": 0.031237
+      }
+    },
+    {
+      "files": [
+        "hiring-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 411,
+      "shape": {
+        "nodes": 11,
+        "fields": 6,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.232328,
+        "ScriptDuration": 0.560221,
+        "LayoutDuration": 0.023982,
+        "RecalcStyleDuration": 0.031712000000000004
+      }
+    },
+    {
+      "files": [
+        "hiring-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 405.59999999403954,
+      "shape": {
+        "nodes": 11,
+        "fields": 6,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.228794,
+        "ScriptDuration": 0.5576760000000001,
+        "LayoutDuration": 0.023653,
+        "RecalcStyleDuration": 0.031167
+      }
+    },
+    {
+      "files": [
+        "car-legacy",
+        "car-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 460.5,
+      "shape": {
+        "nodes": 26,
+        "fields": 11,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.1499519999999999,
+        "ScriptDuration": 0.623547,
+        "LayoutDuration": 0.02521,
+        "RecalcStyleDuration": 0.021875999999999996
+      }
+    },
+    {
+      "files": [
+        "car-legacy",
+        "car-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 578.8000000119209,
+      "shape": {
+        "nodes": 26,
+        "fields": 11,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.105701,
+        "ScriptDuration": 0.57698,
+        "LayoutDuration": 0.025653,
+        "RecalcStyleDuration": 0.020273000000000003
+      }
+    },
+    {
+      "files": [
+        "car-legacy",
+        "car-rc2"
+      ],
+      "counts": {
+        "publications": 108,
+        "controllers": 72
+      },
+      "firstReady": 441,
+      "shape": {
+        "nodes": 26,
+        "fields": 11,
+        "assets": 3
+      },
+      "cpu": {
+        "TaskDuration": 1.138154,
+        "ScriptDuration": 0.618182,
+        "LayoutDuration": 0.025122000000000002,
+        "RecalcStyleDuration": 0.022690999999999996
+      }
+    }
+  ],
+  "libraryList": [
+    {
+      "count": 1,
+      "timings": [
+        17.80000001192093,
+        18.5,
+        18.19999998807907
+      ],
+      "reads": [
+        "templates",
+        "templateFamilies",
+        "templates",
+        "templateFamilies",
+        "templates",
+        "templateFamilies"
+      ]
+    },
+    {
+      "count": 25,
+      "timings": [
+        406.09999999403954,
+        370.59999999403954,
+        398.90000000596046
+      ],
+      "reads": [
+        "templates",
+        "templateFamilies",
+        "templates",
+        "templateFamilies",
+        "templates",
+        "templateFamilies"
+      ]
+    },
+    {
+      "count": 100,
+      "timings": [
+        1511.3999999761581,
+        1547.2000000178814,
+        1534
+      ],
+      "reads": [
+        "templates",
+        "templateFamilies",
+        "templates",
+        "templateFamilies",
+        "templates",
+        "templateFamilies"
+      ]
+    }
+  ],
+  "soakBeforeNarrowingCallbackScope": {
+    "guard": {
+      "accepted": true,
+      "value": "Edit during save"
+    },
+    "rounds": [
+      {
+        "cycles": 100,
+        "baseline": 2,
+        "final": 2,
+        "peak": {
+          "entries": 3,
+          "liveReplacementUrls": 1
+        },
+        "createdAndRevoked": 50,
+        "live": 0
+      },
+      {
+        "cycles": 100,
+        "baseline": 2,
+        "final": 2,
+        "peak": {
+          "entries": 3,
+          "liveReplacementUrls": 1
+        },
+        "createdAndRevoked": 50,
+        "live": 0
+      },
+      {
+        "cycles": 100,
+        "baseline": 2,
+        "final": 2,
+        "peak": {
+          "entries": 3,
+          "liveReplacementUrls": 1
+        },
+        "createdAndRevoked": 50,
+        "live": 0
+      }
+    ],
+    "heaps": [
+      18967488,
+      28730432,
+      36670004,
+      45466560
+    ],
+    "storage": {
+      "saves": [
+        32.30000001192093,
+        24.299999982118607,
+        24.900000005960464,
+        23.900000005960464,
+        24.19999998807907
+      ],
+      "blobReads": 20,
+      "fontScans": 0,
+      "refDeletes": 0,
+      "refPuts": 0,
+      "clones": [
+        3.0999999940395355,
+        2.399999976158142,
+        2.5,
+        2.5,
+        2.4000000059604645
+      ],
+      "serializedBytes": 519384
+    }
+  },
+  "soakAfterNarrowingCallbackScope": {
+    "guard": {
+      "accepted": true,
+      "value": "Edit during save"
+    },
+    "rounds": [
+      {
+        "cycles": 100,
+        "baseline": 2,
+        "final": 2,
+        "peak": {
+          "entries": 3,
+          "liveReplacementUrls": 1
+        },
+        "createdAndRevoked": 50,
+        "live": 0
+      },
+      {
+        "cycles": 100,
+        "baseline": 2,
+        "final": 2,
+        "peak": {
+          "entries": 3,
+          "liveReplacementUrls": 1
+        },
+        "createdAndRevoked": 50,
+        "live": 0
+      },
+      {
+        "cycles": 100,
+        "baseline": 2,
+        "final": 2,
+        "peak": {
+          "entries": 3,
+          "liveReplacementUrls": 1
+        },
+        "createdAndRevoked": 50,
+        "live": 0
+      }
+    ],
+    "heaps": [
+      18948060,
+      22291860,
+      22542680,
+      22668672
+    ],
+    "storage": {
+      "saves": [
+        30.30000001192093,
+        26.599999994039536,
+        30.30000001192093,
+        25.5,
+        27.5
+      ],
+      "blobReads": 20,
+      "fontScans": 0,
+      "refDeletes": 0,
+      "refPuts": 0,
+      "clones": [
+        3.100000023841858,
+        2.4000000059604645,
+        2.5,
+        2.4000000059604645,
+        2.2999999821186066
+      ],
+      "serializedBytes": 519384
+    }
+  },
+  "canvasRegression": {
+    "isolatedOldGuardRetained": 49,
+    "browser": "149.0.7827.55",
+    "switches": 12,
+    "measured": 60,
+    "retained": 0
+  },
+  "fidelity": "Full sdk-061 baseline and compare refused missing hash-registered exporter-061-carrousel. No reference promotion.",
+  "manualReview": false,
+  "syntheticFieldScale": [
+    {
+      "fields": 1,
+      "inputEvents": 20,
+      "inputToNextFrameP95Ms": 5.5,
+      "acceptedLastValue": true,
+      "exportReady": true
+    },
+    {
+      "fields": 25,
+      "inputEvents": 20,
+      "inputToNextFrameP95Ms": 4.8,
+      "acceptedLastValue": true,
+      "exportReady": true
+    },
+    {
+      "fields": 100,
+      "inputEvents": 20,
+      "inputToNextFrameP95Ms": 4.6,
+      "acceptedLastValue": true,
+      "exportReady": true
+    }
+  ],
+  "checks": [
+    "portable suite",
+    "package typechecks/builds",
+    "Studio production build/typecheck",
+    "public API contract",
+    "package boundaries",
+    "curated bundle budgets",
+    "archive contents",
+    "isolated packed public V2 ZIP import, edit, save and reload",
+    "documentation links",
+    "single and Family Studio recovery",
+    "38 native Family decode outcomes",
+    "text-trim browser regression",
+    "exact-font browser evidence"
+  ]
+}

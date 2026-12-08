@@ -1,16 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CompositionEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type CompositionEvent } from "react";
 import { canonicalTemplateFieldValueKeyV1, normalizeColorInputV1, isCalendarDateValueV1, formatTemplateNumberV1, formatTemplateCalendarDateV1, type ImageReplacementPlacementV1 } from "@sleinity/template-core";
 import type { TemplateFieldControllerV2, TemplateFieldFamilyImageControllerV3, TemplateSessionV2MutationResult } from "@sleinity/template-browser/session";
-import { Button, CheckboxField, Input, Select, Textarea, MediaInput } from "../components/ui";
-import { acceptStudioTextInput, studioTextCounter } from "./studioTextLimits";
+import { Button, CheckboxField, Input, Select, Textarea, Toggle, MediaInput } from "../components/ui";
+import { acceptStudioTextInput, createStudioCharacterCounter, studioTextCounter } from "./studioTextLimits";
 import { choiceValueLabel } from "./choiceAuthoring";
 import type { ReactTemplateFieldSessionV2 } from "@sleinity/template-react";
 import { commitRenderedTextareaDraft, type RenderedTextareaOutcome } from "./renderedTextareaDrafts";
 import { DeferredFieldDraftCoordinator } from "./deferredFieldDrafts";
+import panelIcon from "../assets/templ8/panel.svg";
 
-export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordinator, draftContext, variantPlacement, onPendingChange, compact = false, imageUrl, session, getCurrentController }: {
+function PresetDisclosure({ collapsible, children }: { collapsible: boolean; children: ReactNode }) {
+  if (!collapsible) return <>{children}</>;
+  return <details className="studio-presets" onKeyDown={event => {
+    if (event.key !== "Escape" || !event.currentTarget.open) return;
+    event.currentTarget.open = false;
+    event.currentTarget.querySelector("summary")?.focus();
+    event.stopPropagation();
+  }}><summary>Presets</summary>{children}</details>;
+}
+
+export function FieldContentEditorV2({ workspaceCard = false, controller, sessionIdentity, draftCoordinator, draftContext, variantPlacement, onPendingChange, compact = false, imageUrl, session, getCurrentController }: {
   imageUrl?: string;
   compact?: boolean;
+  workspaceCard?: boolean;
   controller: TemplateFieldControllerV2;
   getCurrentController?: () => TemplateFieldControllerV2 | undefined;
   sessionIdentity?: object;
@@ -22,6 +34,7 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
 }) {
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState<string | null>(null);
+  const [countCharacters] = useState(() => createStudioCharacterCounter());
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [resetCount, setResetCount] = useState(0);
   const composing = useRef(false);
@@ -34,19 +47,46 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
   const context = useRef({ sessionIdentity, draftCoordinator, draftKey });
   if (context.current.sessionIdentity !== sessionIdentity || context.current.draftCoordinator !== draftCoordinator || context.current.draftKey !== draftKey) context.current = { sessionIdentity, draftCoordinator, draftKey };
   const mounted = useRef(false);
+  const committedContext = useRef(context.current);
   const validationAbort = useRef(new AbortController());
   useLayoutEffect(() => {
+    const scope = context.current;
+    const previous = committedContext.current;
+    if (previous !== scope) {
+      validationAbort.current.abort();
+      previous.draftCoordinator.cancel(previous.draftKey);
+      setInput(null);
+      setError(null);
+      composing.current = false;
+      setIsComposing(false);
+      compositionStart.current = null;
+    }
+    if (previous !== scope || validationAbort.current.signal.aborted) validationAbort.current = new AbortController();
+    committedContext.current = scope;
+    const abort = validationAbort.current;
     mounted.current = true;
-    validationAbort.current = new AbortController();
-    return () => { mounted.current = false; validationAbort.current.abort(); draftCoordinator.cancel(draftKey); };
+    return () => {
+      mounted.current = false;
+      // StrictMode can replay effects when a keyed card moves. Keep drafts and
+      // measurement alive if the same editor reconnects during that commit.
+      queueMicrotask(() => {
+        if (mounted.current || committedContext.current !== scope) return;
+        abort.abort();
+        scope.draftCoordinator.cancel(scope.draftKey);
+      });
+    };
   }, [sessionIdentity, draftCoordinator, draftKey]);
-  const focus = () => document.getElementById(inputId)?.focus();
+  const focus = () => {
+    const input = document.getElementById(inputId);
+    const details = input?.closest("details");
+    if (details) details.open = true;
+    input?.focus();
+  };
   const report = (result: TemplateSessionV2MutationResult) => {
     const accepted = result.accepted && !result.stale;
     setError(accepted ? null : result.stale ? "This control is no longer current. Try again." : result.blockingErrors.filter((issue) => issue.code !== "field-v2.max-characters").map((issue) => issue.message).join("\n") || null);
     if (accepted) setInput(null);
   };
-  useEffect(() => { setInput(null); setError(null); composing.current = false; setIsComposing(false); compositionStart.current = null; return () => draftCoordinator.cancel(draftKey); }, [draftCoordinator, draftKey, sessionIdentity]);
   const field = controller;
   const rejectionMessage = (reason: "characters" | "lines" | "measurement-pending" | undefined) => reason === "lines"
     ? `Maximum of ${field.type === "textarea" ? field.configuration.maxLines : "the configured"} rendered lines reached.`
@@ -67,7 +107,7 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
   const edit = (value: string, previousValue?: string, previousInput?: string | null, beforeComposition?: string) => {
     if (field.type === "text" || field.type === "textarea") {
       const previous = previousValue ?? input ?? field.value;
-      const constrained = acceptStudioTextInput(previous, value, field.configuration.maxCharacters);
+      const constrained = acceptStudioTextInput(previous, value, field.configuration.maxCharacters, countCharacters);
       if (!constrained.accepted) {
         setInput(previousInput === undefined ? input : previousInput);
         setLimitNotice(rejectionMessage("characters"));
@@ -77,7 +117,7 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
     }
     setInput(value);
     if (field.type === "text" || field.type === "textarea" || field.type === "date" || field.type === "number" || field.type === "color") {
-      const parsed = Number(value);
+      const parsed = field.type === "number" ? Number(value) : NaN;
       const valid = field.type === "number" ? value.trim() !== "" && Number.isFinite(parsed) : field.type === "date" ? isCalendarDateValueV1(value) : field.type === "color" ? normalizeColorInputV1(value) !== null : true;
       if (!valid) setError(field.type === "number" ? "Enter a complete number." : field.type === "color" ? "Enter a color such as #E5B2FF." : "Enter a complete date.");
       else setError(null);
@@ -118,14 +158,14 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
     : null;
   const displayedLimitNotice = limitNotice ?? maximumLineMessage;
   const textValue = field.type === "text" || field.type === "textarea" ? input ?? field.value : "";
-  const counter = field.type === "text" || field.type === "textarea" ? studioTextCounter(textValue, field.configuration.maxCharacters) : null;
+  const counter = field.type === "text" || field.type === "textarea" ? studioTextCounter(textValue, field.configuration.maxCharacters, countCharacters) : null;
   const counterAdornment = counter ? <span
     className={`field-editor-input__counter ${counter.state === "warning" ? "field-editor-input__counter--warning" : counter.state === "maximum" ? "field-editor-input__counter--maximum" : ""}`}
     data-multiline={field.type === "textarea" || undefined}
     data-state={counter.state}
     role="status"
     aria-label={`${counter.count}${counter.maximum === undefined ? " characters" : ` of ${counter.maximum} characters`}${counter.state === "maximum" ? ", maximum reached" : counter.state === "warning" ? ", approaching maximum" : ""}`}
-  >{counter.count}{counter.maximum === undefined ? "" : ` / ${counter.maximum}`}</span> : undefined;
+  >{counter.count}{counter.maximum !== undefined && <span className="field-editor-input__counter-total"> / {counter.maximum}</span>}</span> : undefined;
   const compositionProps = field.type === "text" || field.type === "textarea" ? {
     onCompositionStart: () => {
       composing.current = true; setIsComposing(true);
@@ -175,23 +215,12 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
     ...field.blockingErrors.filter(issue => issue.code !== "field-v2.max-characters").map(issue => issue.message),
     ...(validation.state === "invalid" ? validation.errors.map(issue => issue.message) : []),
   ])];
-  return <section className="v2-content" aria-label={`Edit ${field.label}`}>
-    {compact ? <div className="studio-output-field-heading">{field.type === "boolean" ? <CheckboxField id={inputId} label={field.label} checked={field.value} onChange={value => mutate(() => field.setValue(value))} /> : <span>{field.label}</span>}<Button size="small" variant="quiet" aria-label={`Reset ${field.label}`} onClick={reset}>Reset</Button></div> : <h3>{field.label}</h3>}
-    {!restricted && field.type === "text" && <Input id={inputId} label={field.label} value={textValue} className="field-editor-input__control" controlAdornment={counterAdornment} {...compositionProps} onChange={(event) => onTextChange(event.target.value)} />}
-    {!restricted && field.type === "textarea" && <Textarea id={inputId} label={field.label} value={textValue} className="field-editor-input__control" controlAdornment={counterAdornment} {...compositionProps} onChange={(event) => onTextChange(event.target.value)} />}
-    {!restricted && field.type === "number" && <Input id={inputId} label={field.label} type="text" inputMode="decimal" value={input ?? String(field.value)} helpText={field.configuration.format ? `Preview: ${formatTemplateNumberV1(field.value, field.configuration.format)}` : undefined} onChange={(event) => edit(event.target.value)} />}
-    {!restricted && field.type === "date" && <div className="studio-output-date"><Input id={inputId} label={field.label} type="text" inputMode="numeric" placeholder="YYYY-MM-DD" value={input ?? field.value} helpText={field.configuration.format ? `Preview: ${formatTemplateCalendarDateV1(field.value, field.configuration.format)}` : undefined} onChange={event => edit(event.target.value)} /><Input label={`Choose ${field.label}`} aria-label={`Choose ${field.label}`} type="date" value={isCalendarDateValueV1(input ?? field.value) ? input ?? field.value : ""} onChange={event => { if (event.target.value) edit(event.target.value); }} /></div>}
-    {!restricted && field.type === "color" && <div className="studio-output-color" data-invalid={!normalizeColorInputV1(input ?? field.value) || undefined}><Input label={`Choose ${field.label}`} aria-label={`Choose ${field.label}`} type="color" value={normalizeColorInputV1(input ?? field.value) ?? field.value} onChange={event => edit(event.target.value)} /><Input id={inputId} label={field.label} value={input ?? field.value} spellCheck={false} onChange={event => edit(event.target.value)} /></div>}
-    {field.type === "boolean" && !compact && <label className="v2-check"><input type="checkbox" checked={field.value} onChange={(event) => { const value = event.target.checked; mutate(() => field.setValue(value)); }} />{field.label} visible</label>}
-    {field.type === "image" && <ImageContentEditorV2 key={resetCount} sessionIdentity={sessionIdentity} compact={compact} inputId={inputId} imageUrl={imageUrl} field={field} report={report} runMutation={action => draftCoordinator.runMutation(action)} variantPlacement={variantPlacement} onFailure={setError} onPending={(pending) => onPendingChange?.(`${field.id}:replacement`, pending)} onCropPending={(pending) => onPendingChange?.(`${field.id}:crop`, pending)} />}
-    {choices && "selectChoice" in field && <>
-      <Select id={restricted ? inputId : `${inputId}-choices`} label={`${field.label} choices`} disabled={isComposing} value={selectedChoice?.id ?? ""} helpText={restricted ? "Select one of the configured values." : "Choose a suggestion or enter your own value above."} onChange={event => {
-        const choiceId = event.target.value;
-        if (!choiceId || composing.current) return;
+  const selectChoice = (choiceId: string) => {
+        if (!choices || !choiceId || composing.current) return;
         const option = choices.options.find(candidate => candidate.id === choiceId);
         if (option && (field.type === "text" || field.type === "textarea")) {
           const previous = input ?? field.value;
-          const constrained = acceptStudioTextInput(previous, String(option.value), field.configuration.maxCharacters);
+          const constrained = acceptStudioTextInput(previous, String(option.value), field.configuration.maxCharacters, countCharacters);
           if (!constrained.accepted) { setLimitNotice(rejectionMessage(constrained.reason ?? "characters")); return; }
         }
         setLimitNotice(null);
@@ -214,12 +243,36 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
           onSettled: () => { if (result && mounted.current && context.current === selectionContext) settle(result); }, onFailure: message => { if (mounted.current && context.current === selectionContext) setError(message); },
         });
         void draftCoordinator.flushKey(draftKey);
-      }}><option value="" disabled>{restricted ? "Choose a value" : "Custom value"}</option>{choices.options.map(option => <option key={option.id} value={option.id}>{option.label || choiceValueLabel(field, option.value)}</option>)}</Select>
+  };
+  const swatches = workspaceCard && choices && choices.options.length > 0 && field.type === "color";
+  const colorControl = !restricted && field.type === "color" && <div className="studio-output-color" data-invalid={!normalizeColorInputV1(input ?? field.value) || undefined}><Input label={`Choose ${field.label}`} aria-label={`Choose ${field.label}`} type="color" value={normalizeColorInputV1(input ?? field.value) ?? field.value} onChange={event => edit(event.target.value)} /><Input id={inputId} label={field.label} value={input ?? field.value} spellCheck={false} onChange={event => edit(event.target.value)} /></div>;
+  return <section className="v2-content" aria-label={`Edit ${field.label}`}>
+    {!workspaceCard && (compact ? <div className="studio-output-field-heading">
+      {field.type === "boolean"
+        ? <CheckboxField id={inputId} label={field.label} checked={field.value} onChange={value => mutate(() => field.setValue(value))} />
+        : <span>{field.label}</span>}
+      <Button size="small" variant="quiet" aria-label={`Reset ${field.label}`} onClick={reset}>Reset</Button>
+    </div> : <h3>{field.label}</h3>)}
+    {field.type === "boolean" && workspaceCard && <Toggle className="mt-boolean-control" id={inputId} label={field.label} checked={field.value}
+      onChange={value => mutate(() => field.setValue(value))}/>}
+    {!restricted && field.type === "text" && <Input id={inputId} label={field.label} value={textValue} className="field-editor-input__control" controlAdornment={counterAdornment} {...compositionProps} onChange={(event) => onTextChange(event.target.value)} />}
+    {!restricted && field.type === "textarea" && <Textarea id={inputId} label={field.label} value={textValue} className="field-editor-input__control" controlAdornment={counterAdornment} {...compositionProps} onChange={(event) => onTextChange(event.target.value)} />}
+    {!restricted && field.type === "number" && <NumberControl id={inputId} field={field} value={input ?? String(field.value)} workspaceCard={workspaceCard} onChange={edit} />}
+    {!restricted && field.type === "date" && <div className="studio-output-date"><Input id={inputId} label={field.label} type="text" inputMode="numeric" placeholder="YYYY-MM-DD" value={input ?? field.value} helpText={field.configuration.format ? `Preview: ${formatTemplateCalendarDateV1(field.value, field.configuration.format)}` : undefined} onChange={event => edit(event.target.value)} /><Input label={`Choose ${field.label}`} aria-label={`Choose ${field.label}`} type="date" className={workspaceCard ? "mt-date-picker" : undefined} value={isCalendarDateValueV1(input ?? field.value) ? input ?? field.value : ""} onChange={event => { if (event.target.value) edit(event.target.value); }} /></div>}
+    {swatches ? <div className="mt-swatches" role="group" aria-label={`${field.label} choices`}>{choices!.options.map(option => <button key={option.id}
+      type="button" title={option.label || String(option.value)} aria-label={option.label || String(option.value)} aria-pressed={selectedChoice?.id === option.id}
+      onClick={() => selectChoice(option.id)}><span style={{backgroundColor:String(option.value)}}/></button>)}</div> : null}
+    {colorControl && (swatches ? <details className="mt-custom-color"><summary>Custom color</summary>{colorControl}</details> : colorControl)}
+    {swatches && restricted && !selectedChoice && <p role="alert">Select a configured color to continue.</p>}
+    {field.type === "boolean" && !compact && <label className="v2-check"><input type="checkbox" checked={field.value} onChange={(event) => { const value = event.target.checked; mutate(() => field.setValue(value)); }} />{field.label} visible</label>}
+    {field.type === "image" && <ImageContentEditorV2 key={resetCount} sessionIdentity={sessionIdentity} compact={compact} inputId={inputId} imageUrl={imageUrl} workspaceCard={workspaceCard} field={field} report={report} runMutation={action => draftCoordinator.runMutation(action)} variantPlacement={variantPlacement} onFailure={setError} onPending={(pending) => onPendingChange?.(`${field.id}:replacement`, pending)} onCropPending={(pending) => onPendingChange?.(`${field.id}:crop`, pending)} />}
+    {choices && !swatches && "selectChoice" in field && <PresetDisclosure collapsible={compact && !restricted}>
+      <Select id={restricted ? inputId : `${inputId}-choices`} label={`${field.label} choices`} disabled={isComposing} value={selectedChoice?.id ?? ""} helpText={compact ? undefined : restricted ? "Select one of the configured values." : "Choose a suggestion or enter your own value above."} onChange={event => selectChoice(event.target.value)}><option value="" disabled>{restricted ? "Choose a value" : "Custom value"}</option>{choices.options.map(option => <option key={option.id} value={option.id}>{option.label || choiceValueLabel(field, option.value)}</option>)}</Select>
       {restricted && !selectedChoice && <p role="alert">Current value: {choiceValueLabel(field, field.value as string | number)}. Select a configured value to continue.</p>}
-      {field.type === "color" && <p className="studio-choice-color-value"><span aria-hidden="true" style={{ display: "inline-block", width: 16, height: 16, backgroundColor: field.value, border: "1px solid currentColor", marginRight: 8 }} />{field.value}</p>}
-    </>}
+      {field.type === "color" && (!compact || restricted) && <p className="studio-choice-color-value"><span aria-hidden="true" style={{ display: "inline-block", width: 16, height: 16, backgroundColor: field.value, border: "1px solid currentColor", marginRight: 8 }} />{field.value}</p>}
+    </PresetDisclosure>}
     <div role="status" aria-live="polite">
-      {validation.state === "inactive" && <p>{compact ? "Hidden in this design." : "Inactive — excluded from layout"}</p>}
+      {!compact && validation.state === "inactive" && <p>Inactive — excluded from layout</p>}
       {!compact && (validation.state === "valid" || validation.state === "invalid") && <p>{validation.visualLines}{field.type === "textarea" && field.configuration.maxLines !== undefined ? ` / ${field.configuration.maxLines}` : ""} rendered lines · {validation.state}</p>}
       {!error && fieldMessages.length > 0 && <p className="ui-field__error">{fieldMessages[0]}</p>}
       {!error && !fieldMessages.length && [...new Set([...field.warnings, ...(validation.state === "valid" ? validation.warnings : [])].filter(issue => !["field-v2.warning-characters", "field-v2.warning-lines"].includes(issue.code)).map(issue => issue.message))].map(message => <p key={message} className="ui-field__warning">{message}</p>)}
@@ -231,8 +284,35 @@ export function FieldContentEditorV2({ controller, sessionIdentity, draftCoordin
   </section>;
 }
 
-function ImageContentEditorV2({ field, report, variantPlacement, onPending, onFailure, onCropPending, compact, imageUrl, inputId, sessionIdentity, runMutation }: {
-  compact: boolean; imageUrl?: string; inputId?: string; onCropPending(value: boolean): void;
+function NumberControl({ id, field, value, workspaceCard, onChange }: {
+  id: string;
+  field: Extract<TemplateFieldControllerV2, { type: "number" }>;
+  value: string;
+  workspaceCard: boolean;
+  onChange(value: string): void;
+}) {
+  const format = field.configuration.format;
+  const prefix = format?.prefix?.trim();
+  const suffix = format?.suffix?.trim();
+  const compact = workspaceCard && (prefix?.length ?? 0) <= 8 && (suffix?.length ?? 0) <= 8;
+  const preview = format && `Preview: ${formatTemplateNumberV1(field.value, format)}`;
+  const control = <Input id={id} label={field.label} type="text" inputMode="decimal" value={value}
+    size={compact ? Math.min(20, Math.max(2, value.length + 1)) : undefined}
+    helpText={!compact ? preview : undefined} onChange={event => onChange(event.target.value)} />;
+  if (!compact) return control;
+  const showPreview = format?.decimalPlaces !== undefined || format?.decimalSeparator === "," || Boolean(format?.thousandSeparator);
+  return <div className="mt-number-control">
+    <div className="mt-number-box">
+      {prefix && <span>{prefix}</span>}
+      {control}
+      {suffix && <span>{suffix}</span>}
+    </div>
+    {showPreview && preview && <p className="ui-help-text">{preview}</p>}
+  </div>;
+}
+
+function ImageContentEditorV2({ field, report, variantPlacement, onPending, onFailure, onCropPending, compact, imageUrl, inputId, sessionIdentity, runMutation, workspaceCard }: {
+  compact: boolean; workspaceCard: boolean; imageUrl?: string; inputId?: string; onCropPending(value: boolean): void;
   sessionIdentity?: object;
   runMutation<T>(action: () => T | Promise<T>): Promise<T>;
   onPending(value: boolean): void; onFailure(message: string): void;
@@ -248,6 +328,7 @@ function ImageContentEditorV2({ field, report, variantPlacement, onPending, onFa
   const acceptedRegion = useRef(region);
   const [cropDirty, setCropDirty] = useState(false);
   const [reading, setReading] = useState(false);
+  const [replacement, setReplacement] = useState<{ assetId: string; name: string } | null>(null);
   const work = useRef(0);
   useLayoutEffect(() => {
     work.current += 1;
@@ -270,11 +351,32 @@ function ImageContentEditorV2({ field, report, variantPlacement, onPending, onFa
     if (!file) return;
     const token = ++work.current;
     onPending(true); setReading(true);
-    void runMutation(() => field.replaceImage({ blob: file })).then(result => { if (work.current === token) report(result); }).catch(cause => { if (work.current === token) onFailure(String(cause)); }).finally(() => { if (work.current === token) { onPending(false); setReading(false); } });
+    void runMutation(() => field.replaceImage({ blob: file })).then(result => {
+      if (work.current !== token) return;
+      report(result);
+      const value = result.coreResult?.state.values[field.id]?.value;
+      if (workspaceCard && result.accepted && !result.stale && value && typeof value === "object" && "assetId" in value && value.assetId) {
+        setReplacement({ assetId: value.assetId, name: file.name });
+      }
+    }).catch(cause => {
+      if (work.current === token) onFailure(String(cause));
+    }).finally(() => {
+      if (work.current !== token) return;
+      onPending(false);
+      setReading(false);
+    });
   };
+  const upload = <MediaInput id={inputId} label={null} inputAriaLabel={`Replace ${field.label}`} previewSrc={imageUrl}
+    actionLabel={workspaceCard ? "Replace" : "Replace image"}
+    actionIcon={workspaceCard ? <img src={panelIcon} alt=""/> : undefined}
+    accept="image/*" loading={reading} disabled={cropDirty} onSelect={replace} />;
   return <>
-    {compact ? <MediaInput id={inputId} label={null} inputAriaLabel={`Replace ${field.label}`} previewSrc={imageUrl} actionLabel="Replace image" accept="image/*" loading={reading} disabled={cropDirty} onSelect={replace} /> : <Input label={`Replace ${field.label}`} type="file" accept="image/*" onChange={(event) => {
-      const file = event.target.files?.[0]; if (!file) return;
+    {workspaceCard ? <div className="mt-image-control">
+      {upload}
+      {replacement && replacement.assetId === field.value.assetId && <p className="mt-image-filename" title={replacement.name}>{replacement.name}</p>}
+    </div> : compact ? upload : <Input label={`Replace ${field.label}`} type="file" accept="image/*" onChange={event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
       replace(file);
       event.target.value = "";
     }} />}

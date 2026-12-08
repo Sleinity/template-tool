@@ -1,5 +1,16 @@
 # @sleinity/template-core
 
+## 2.1.0
+
+### Minor Changes
+
+- Add optional descriptions to V2 fields and their controllers. Families can share a description, customize it by design, or clear it for one design. Older packages can omit the property.
+- Accept exporter 0.6.2 ZIPs alongside 0.6.1. Use validated local geometry for eligible 0.6.2 designs and retain fractional logical dimensions during PNG export. Existing 0.6.1 ZIPs and SDK 2.0.1 saved sessions can be opened directly.
+
+### Patch Changes
+
+- Report source-asset size recommendations as informational during template import and preserve the original exporter diagnostics on the package. Reuse known asset sizes and hash ZIP assets directly from their decoded buffers to reduce temporary allocations.
+
 ## 2.0.1
 
 ### Patch Changes

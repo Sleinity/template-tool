@@ -1,9 +1,13 @@
+import { EmptyStage, Wordmark, useEditorMode } from "./Templ8Workspace";
+import searchIcon from "../assets/templ8/search.svg";
+import moreIcon from "../assets/templ8/library-more.svg";
+import { useLibraryDrafts } from "./useLibraryDrafts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MoreHorizontal, Settings, Trash2 } from "lucide-react";
+import { RotateCcw, Settings, Trash2 } from "lucide-react";
 import { resolvePackageAssetSource } from "@sleinity/template-core/assets";
 import type { ReactTemplateFieldSessionV2 } from "@sleinity/template-react";
 import type { IncompatibleSavedWorkRecord, TemplateRecoveryLease } from "@sleinity/template-browser/persistence";
-import { Alert, AppShell, Button, EmptyState, Menu, MenuItem, PageContent, PageHeader, PageWorkspace, Status, Surface, TemplateThumbnailStage } from "../components/ui";
+import { Alert, Button, EmptyState, Menu, MenuItem, Status, Surface, TemplateThumbnailStage } from "../components/ui";
 import { StudioSetupWizard } from "../setup/StudioSetupWizard";
 import { StudioFieldWorkspaceV2 } from "../field-rules/StudioFieldRulesV2";
 import { parseStudioAppRoute, studioAppRoutePath, type StudioAppRoute } from "../routing/appRoutes";
@@ -45,6 +49,11 @@ export function StudioLibrary() {
   const [notice, setNotice] = useState<string | null>(null);
   const [retryIntent, setRetryIntent] = useState<{ kind: "route"; route: StudioAppRoute; historyMode: "push" | "replace" | "pop"; recoveryMode?: "fresh" | "resume" } | { kind: "refresh"; token: number } | { kind: "action"; key: string; action: () => Promise<void>; success?: string } | null>(null);
   const [resumePrompt, setResumePrompt] = useState<{ route: StudioAppRoute; updatedAt: string } | null>(null);
+  const recoveryOrigin = useRef<HTMLElement | null>(null);
+  const dismissRecovery = () => {
+    setResumePrompt(null);
+    requestAnimationFrame(() => recoveryOrigin.current?.focus());
+  };
   const resumeDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (resumePrompt) resumeDialog.current?.showModal(); else resumeDialog.current?.close(); }, [resumePrompt]);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -56,7 +65,25 @@ export function StudioLibrary() {
   const guard = useRef<(() => Promise<boolean>) | null>(null);
   const acceptedPath = useRef("/templates");
   const feedback = useRef<HTMLDivElement>(null);
-  const libraryHeading = useRef<HTMLHeadingElement>(null);
+
+
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [editorRequest, setEditorRequest] = useState(0);
+  const [mode, chooseMode] = useEditorMode();
+  const search = useRef<HTMLInputElement>(null);
+  const libraryOpener = useRef<HTMLElement | null>(null);
+  const closeLibrary = () => {
+    setLibraryOpen(false);
+    requestAnimationFrame(() => libraryOpener.current?.isConnected ? libraryOpener.current.focus() : document.querySelector<HTMLElement>('[aria-label="Open Library"]')?.focus());
+  };
+  const toggleLibrary = () => {
+    if (libraryOpen) { closeLibrary(); return; }
+    libraryOpener.current = document.activeElement as HTMLElement;
+    setLibraryOpen(true);
+  };
+  useEffect(() => { if (libraryOpen) search.current?.focus(); }, [libraryOpen]);
+  const drafts = useLibraryDrafts(records, libraryOpen && !setup && !listLoading && transition === "idle");
 
   const refresh = async (token?: number) => {
     const [next, unavailable] = await Promise.all([studioRecords.list(), studioRecords.listIncompatible()]);
@@ -117,11 +144,21 @@ export function StudioLibrary() {
         if (requested.kind === "output-workspace") {
           const saved = await studioRecords.recovery.inspect({ kind: resolution.locator.kind, templateId: record.id });
           if (generation.current !== token) return false;
+          if (!saved && recoveryMode === "resume") {
+            setResumePrompt(null);
+            await refresh(token);
+            if (generation.current !== token) return false;
+            setNotice("This draft is no longer available. Open the template to create a new output.");
+            setTransition("idle");
+            return false;
+          }
           if (saved && !recoveryMode) {
             setResumePrompt({ route: canonicalRoute, updatedAt: saved.updatedAt });
             window.history.replaceState(null, "", acceptedPath.current); setTransition("idle"); return false;
           }
-          ({ record, lease } = await studioRecords.beginOutput(record, recoveryMode ?? "fresh"));
+          // An ordinary open may race a save from another tab after inspection.
+          // Only the explicit Start from scratch decision may discard that save.
+          ({ record, lease } = await studioRecords.beginOutput(record, recoveryMode ?? "resume"));
         }
         candidate = studioRecords.openSession(record, lease);
         const snapshot = await candidate.loadSaved(record.id);
@@ -133,6 +170,7 @@ export function StudioLibrary() {
       const canonicalPath = studioAppRoutePath(canonicalRoute);
       active.current?.dispose(); active.current = candidate;
       setDestination(next); setSetup(canonicalRoute.kind === "new-template");
+      setLibraryOpen(!next && canonicalRoute.kind === "templates" && historyMode !== "replace");
       if (historyMode === "push") window.history.pushState(null, "", canonicalPath);
       else if (historyMode === "replace" || window.location.pathname !== canonicalPath) window.history.replaceState(null, "", canonicalPath);
       acceptedPath.current = canonicalPath;
@@ -175,7 +213,7 @@ export function StudioLibrary() {
     return () => { generation.current++; active.current?.dispose(); window.removeEventListener("popstate", pop); };
   }, []);
   useEffect(() => { if (transition === "idle") setListLoading(false); }, [transition]);
-  useEffect(() => { if (!destination && !setup && transition === "idle") libraryHeading.current?.focus(); }, [destination, setup, transition]);
+
   useEffect(() => {
     const token = generation.current;
     let current = true; const objectUrls: string[] = [];
@@ -211,23 +249,26 @@ export function StudioLibrary() {
     const timer = window.setTimeout(() => setNotice(null), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
-  const createOutput = async (template: StudioRecord) => {
-    await routeTo({ kind: "output-workspace", templateId: studioEntityKey(studioLocator(template)) });
+  const createOutput = async (template: StudioRecord, resume = false, origin?: HTMLElement | null, promptForFresh = false) => {
+    if (!promptForFresh && destination?.lease && studioEntityKey(destination.locator) === studioEntityKey(studioLocator(template))) {
+      setLibraryOpen(false); setEditorRequest(n => n + 1); return;
+    }
+    recoveryOrigin.current = origin ?? null;
+    await routeTo({ kind: "output-workspace", templateId: studioEntityKey(studioLocator(template)) }, "push", resume ? "resume" : undefined);
   };
   const back = () => { void routeTo({ kind: "templates" }); };
   const transitionBusy = transition !== "idle";
   const feedbackPanel = <>
-    {transitionBusy && <Status role="status" tone="info">{transition === "flushing" ? "Saving current work before navigation…" : "Loading Studio workspace…"}</Status>}
     {error && <div ref={feedback} tabIndex={-1}><Alert tone="blocked" title={blockedStorageCause(failure) ? "Storage blocked" : "Studio could not complete the action"}><p>{error}</p>{retryIntent && <Button variant="secondary" size="small" disabled={transitionBusy || Boolean(operation)} onClick={() => void retry()}>Retry</Button>}</Alert></div>}
-    <dialog className="studio-recovery-dialog" ref={resumeDialog} aria-labelledby="resume-title" onCancel={() => setResumePrompt(null)}>
+    <dialog className="studio-recovery-dialog" ref={resumeDialog} aria-labelledby="resume-title" onCancel={dismissRecovery}>
       <h2 id="resume-title">Continue your draft?</h2>
       <p>Your unfinished changes were saved {resumePrompt ? formatDate(resumePrompt.updatedAt) : ""}.</p>
       <p>Starting from scratch replaces your unfinished draft.</p>
       <div className="ui-action-row"><Button onClick={() => { const prompt = resumePrompt; setResumePrompt(null); if (prompt) void routeTo(prompt.route, "push", "resume"); }}>Continue draft</Button>
       <Button variant="secondary" onClick={() => { const prompt = resumePrompt; setResumePrompt(null); if (prompt) void routeTo(prompt.route, "push", "fresh"); }}>Start from scratch</Button>
-      <Button variant="quiet" onClick={() => setResumePrompt(null)}>Cancel</Button></div>
+      <Button variant="quiet" onClick={dismissRecovery}>Cancel</Button></div>
     </dialog>
-    {notice && <Alert tone="repaired" title={notice} />}
+    {notice && <div className="mt-notice"><Alert tone="repaired" title={notice} /></div>}
   </>;
 
   if (setup || destination?.settings) {
@@ -236,20 +277,43 @@ export function StudioLibrary() {
     const sources = snapshot && "family" in snapshot && snapshot.family ? snapshot.family.variants.map((variant) => ({ id: variant.id, name: variant.label ?? variant.packageValue.name, packageValue: variant.packageValue })) : snapshot && "basePackage" in snapshot && snapshot.basePackage ? [{ id: "source", name: snapshot.basePackage.name, packageValue: snapshot.basePackage }] : [];
     return <>{feedbackPanel}<StudioSetupWizard key={destination?.generation ?? "new"} transitionBusy={transitionBusy} navigationGuard={guard} initial={destination ? { session: destination.session, sources, name: destination.record.name, description: destination.record.description } : undefined} onCancel={back} onSaved={() => { void routeTo({ kind: "templates" }).then(accepted => { if (accepted) setNotice(record ? "Changes saved." : "Template saved."); }); }} persist={(session, metadata) => studioRecords.saveTemplate(session, metadata, record)} /></>;
   }
-  if (destination) return <>{feedbackPanel}{destination.lease ? <DraftEditor key={destination.generation} transitionBusy={transitionBusy} session={destination.session} record={destination.record} lease={destination.lease} onExported={() => { guard.current = null; commitLibrary(); window.history.replaceState(null, "", "/templates"); setNotice("Output exported."); const token = ++generation.current; void refresh(token).catch(cause => { if (generation.current === token) { setError(cause); setRetryIntent({ kind: "refresh", token }); } }); }} onBack={back} guard={guard} /> : <StudioFieldWorkspaceV2 transitionBusy={transitionBusy} session={destination.session} onBack={back} navigationGuard={guard} />}</>;
-
+  if (destination && !destination.lease) return <>{feedbackPanel}<StudioFieldWorkspaceV2 transitionBusy={transitionBusy} session={destination.session} onBack={back} navigationGuard={guard} /></>;
   const templates = records.filter((record) => record.studio?.role === "template");
   const existing = records.filter((record) => !record.studio?.role);
-  return <AppShell mainLabel="Studio Library"><PageWorkspace className="templates-page">
-    <PageHeader className="templates-page__header"><div><h1 ref={libraryHeading} tabIndex={-1} className="ui-page-title">Library</h1><p className="ui-page-description">Choose a template to create an output. Unfinished changes are saved automatically.</p></div><Button disabled={Boolean(operation) || transitionBusy} onClick={() => void routeTo({ kind: "new-template" })}>Add template</Button></PageHeader>
-    <PageContent className="templates-page__body">{feedbackPanel}{studioRecords.migrationDiagnostics.length > 0 && <Alert tone="attention" title="Some older work could not be linked"><p>Unlinked records were retained internally and have not been discarded.</p></Alert>}
+  const visible = (record: StudioRecord) => record.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+  const library = <aside className="mt-library" hidden={!libraryOpen} aria-label="Template library" onKeyDown={event => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (event.currentTarget.querySelector(".mt-card-actions button[aria-expanded=true]")) return;
+    closeLibrary();
+  }}>
+    <div className="mt-library-tools"><label className="mt-search"><input type="search" aria-label="Search templates" placeholder="Search templates" value={query} ref={search} onChange={event => setQuery(event.target.value)} /><img src={searchIcon} alt="" /></label>
+    <button className="mt-library-close" type="button" onClick={closeLibrary}>Close</button></div>
+    <div className="mt-library-list">{studioRecords.migrationDiagnostics.length > 0 && <Alert tone="attention" title="Some older work could not be linked"><p>Unlinked records were retained internally and have not been discarded.</p></Alert>}
       {listLoading ? <Status role="status" tone="info">Loading saved Studio work…</Status> : error && !records.length ? null : <>
-        <section aria-labelledby="studio-template-title"><div className="templates-page__section-heading"><h2 id="studio-template-title" className="ui-section-title">Templates</h2><span className="templates-page__count-badge">{templates.length} saved</span></div>
-          {templates.length ? <div className="template-grid">{templates.map((record) => { const key = studioEntityKey(studioLocator(record)); const unavailable = operation === key || Boolean(operation) || transitionBusy; return <article className="template-card" data-testid="template-card" key={key} aria-busy={operation === key}>
-            <button type="button" className="template-card__open" disabled={unavailable} aria-label="Create output" onClick={() => void createOutput(record)}>
-              <TemplateThumbnailStage name={record.name} src={previewUrls[key] ?? previewSource(record)} loading={Boolean(previewHash(record) && !previewUrls[key] && !previewSource(record))} /><span className="template-card__footer"><span className="template-card__name" role="heading" aria-level={3}>{record.name}</span><span className="template-card__metadata"><span>{isFamilyRecord(record) ? `${record.family.variants.length} designs` : "Single design"}</span></span></span>
-            </button><div className="template-card__menu"><TemplateCardActions name={record.name} disabled={unavailable} onSettings={() => void routeTo({ kind: "template-settings", templateId: key })} onDelete={() => void runAction(key, () => studioRecords.remove(record), `${record.name} was deleted. Its unfinished draft was cleared.`)} /></div>
-          </article>; })}</div> : <EmptyState title="No templates yet" description="Add a template to begin the Studio workflow." />}
+        <section aria-labelledby="studio-template-title"><h2 id="studio-template-title" className="ui-visually-hidden">Templates</h2>{templates.length > 0 && !templates.some(visible) && <p>No matching templates.</p>}
+          {templates.length ? <div className="template-grid" ref={drafts.grid}>{templates.map(record => {
+            const key = studioEntityKey(studioLocator(record));
+            const unavailable = Boolean(operation) || transitionBusy;
+            const summary = drafts.summaries[key];
+            const hasDraft = summary?.status === "saved";
+            const selected = Boolean(destination?.lease && studioEntityKey(destination.locator) === key);
+            return <article hidden={!visible(record)} data-template-key={key} className="template-card" data-testid="template-card" key={key} aria-busy={operation === key}>
+              <button type="button" className="mt-template-select" disabled={unavailable} aria-current={selected || undefined}
+                aria-label={`Open template · ${record.name}`} onClick={event => void createOutput(record, false, event.currentTarget)}>
+                <TemplateThumbnailStage name={record.name} src={previewUrls[key] ?? previewSource(record)} loading={Boolean(previewHash(record) && !previewUrls[key] && !previewSource(record))} />
+                <span className="mt-caption"><span title={record.name}>{record.name}</span></span>
+              </button>
+              <div className="mt-card-actions">
+                <TemplateCardActions name={record.name} disabled={unavailable}
+                  onOpen={() => drafts.retry(key)}
+                  onContinueDraft={hasDraft ? () => void createOutput(record, true) : undefined}
+                  onStartFresh={hasDraft ? origin => void createOutput(record, false, origin, true) : undefined}
+                  onSettings={() => void routeTo({ kind: "template-settings", templateId: key })}
+                  onDelete={() => void runAction(key, () => studioRecords.remove(record), `${record.name} was deleted. Its unfinished draft was cleared.`)} />
+              </div>
+              {summary?.status === "unavailable" && <div className="template-card__failure"><span>Draft status unavailable</span><Button variant="quiet" size="small" onClick={() => drafts.retry(key)}>Retry</Button></div>}
+            </article>;
+          })}</div> : <EmptyState title="No templates yet" description="Add a template to begin the Studio workflow." />}
         </section>
         {existing.length > 0 && <section aria-labelledby="studio-existing-title"><div className="templates-page__section-heading"><h2 id="studio-existing-title" className="ui-section-title">Existing work</h2><span className="templates-page__count-badge">{existing.length} saved</span></div>
           {existing.length ? <div className="studio-existing-grid">{existing.map((record) => { const locator = studioLocator(record); const key = studioEntityKey(locator); const unavailable = operation === key || Boolean(operation) || transitionBusy; const conversion = record.studio?.conversion; return <Surface as="article" tone="raised" key={key} className="studio-library-card"><h3>{record.name}</h3><p>{isFamilyRecord(record) ? `Family · ${record.family.variants.length} variants` : "Single design"} · {formatDate(record.updatedAt)}</p>{conversion ? <Status tone={conversion.complete ? "repaired" : "attention"}>{conversion.complete ? "Conversion complete — original retained" : "Conversion incomplete — retry available"}</Status> : null}<div className="ui-action-row"><Button disabled={unavailable} onClick={() => void routeTo({ kind: "existing-work", workId: key })}>Open</Button>{!conversion?.complete ? <Button disabled={unavailable} variant="secondary" onClick={() => void runAction(key, () => studioRecords.convert(record), "Conversion complete. The original remains available.")}>{conversion ? "Retry conversion" : "Create template and retain current output"}</Button> : <><Button disabled={unavailable} onClick={() => void routeTo({ kind: "template-settings", templateId: studioEntityKey({ kind: locator.kind, id: conversion.templateId }) })}>Open template</Button><Button disabled={unavailable} variant="secondary" onClick={() => void routeTo({ kind: "draft-workspace", draftId: studioEntityKey({ kind: locator.kind, id: conversion.draftId }) })}>Continue output</Button></>}<Button disabled={unavailable} variant={confirmDelete === key ? "destructive" : "quiet"} onClick={() => { if (confirmDelete !== key) setConfirmDelete(key); else void runAction(key, async () => { await studioRecords.remove(record); setConfirmDelete(null); }, `${record.name} was deleted.`); }}>{confirmDelete === key ? "Confirm delete" : "Delete"}</Button>{confirmDelete === key ? <Button variant="quiet" onClick={() => setConfirmDelete(null)}>Cancel</Button> : null}</div></Surface>; })}</div> : <p className="ui-supporting-copy">No existing work.</p>}
@@ -257,21 +321,43 @@ export function StudioLibrary() {
         {incompatible.length ? <section aria-labelledby="studio-reimport-title"><div className="templates-page__section-heading"><h2 id="studio-reimport-title" className="ui-section-title">Reimport required</h2><span className="templates-page__count-badge">{incompatible.length}</span></div><p className="ui-supporting-copy">These items use an older image-field contract. Reimport the source package to use them again.</p><div className="studio-existing-grid">{incompatible.map((record) => { const key = `incompatible:${record.kind}:${record.id}`; const unavailable = operation === key || Boolean(operation) || transitionBusy; return <Surface as="article" tone="raised" key={key} className="studio-library-card"><h3>{record.name}</h3><p>{record.kind === "family" ? "Family" : "Single design"} · {record.updatedAt ? formatDate(record.updatedAt) : "Date unavailable"}</p><Status tone="attention">Reimport required</Status><div className="ui-action-row"><Button disabled>Open</Button><Button disabled variant="secondary">Settings</Button><Button disabled={unavailable} variant={confirmDelete === key ? "destructive" : "quiet"} onClick={() => { if (confirmDelete !== key) setConfirmDelete(key); else void runAction(key, async () => { await studioRecords.removeIncompatible(record); setConfirmDelete(null); }, `${record.name} was deleted.`); }}>{confirmDelete === key ? "Confirm delete" : "Delete"}</Button>{confirmDelete === key ? <Button variant="quiet" onClick={() => setConfirmDelete(null)}>Cancel</Button> : null}</div></Surface>; })}</div></section> : null}
       </>}
 
-    </PageContent>
-  </PageWorkspace></AppShell>;
+    </div>
+    <footer className="mt-library-footer">
+      <Button size="small" variant="quiet" disabled={Boolean(operation) || transitionBusy} onClick={() => void routeTo({ kind: "new-template" })}>Add template</Button>
+    </footer>
+  </aside>;
+  return <div className="mt-shell"><Wordmark/>{feedbackPanel}<main id="app-main-content" className="mt-workspace" aria-label="Template workspace" aria-busy={transitionBusy}>
+    {library}
+    {destination?.lease ? <DraftEditor key={destination.generation} transitionBusy={transitionBusy} session={destination.session} record={destination.record}
+      lease={destination.lease} guard={guard} onBack={back} onExported={() => setNotice("Output exported.")}
+      workspace={{ libraryOpen, toggleLibrary, closeLibrary: () => setLibraryOpen(false), mode, chooseMode, editorRequest,
+        settings: () => void routeTo({kind:"template-settings",templateId:studioEntityKey(destination.locator)}) }} />
+      : <EmptyStage libraryOpen={libraryOpen} toggleLibrary={toggleLibrary} mode={mode} choose={chooseMode}/>}
+  </main></div>;
 }
 
-function TemplateCardActions({ name, disabled, onSettings, onDelete }: { name: string; disabled: boolean; onSettings(): void; onDelete(): void }) {
+function TemplateCardActions({ name, disabled, onOpen, onSettings, onDelete, onContinueDraft, onStartFresh }: {
+  name: string;
+  disabled: boolean;
+  onOpen(): void;
+  onSettings(): void;
+  onDelete(): void;
+  onContinueDraft?(): void;
+  onStartFresh?(origin: HTMLElement | null): void;
+}) {
   const [confirming, setConfirming] = useState(false);
   const reset = useCallback(() => setConfirming(false), []);
-  return <Menu label={<MoreHorizontal size={18} aria-hidden="true" />} accessibleLabel={`Actions for ${name}`} disabled={disabled} onClose={reset}>
+  const menu = useRef<HTMLDivElement>(null);
+  return <div ref={menu} className="template-card__menu"><Menu label={<img src={moreIcon} alt=""/>} accessibleLabel={`Actions for ${name}`} disabled={disabled} onOpen={onOpen} onClose={reset}>
     {confirming ? <>
       <div className="ui-menu__confirmation"><strong>Delete {name}?</strong><p>Also deletes its unfinished draft.</p></div>
       <MenuItem autoFocus onClick={reset}>Cancel</MenuItem>
       <MenuItem destructive disabled={disabled} onClick={onDelete}><Trash2 size={15} aria-hidden="true" /> Confirm delete</MenuItem>
     </> : <>
+      {onContinueDraft && <MenuItem disabled={disabled} onClick={onContinueDraft}>Continue draft</MenuItem>}
+      {onStartFresh && <MenuItem disabled={disabled} onClick={() => onStartFresh(menu.current?.querySelector("button[aria-haspopup]") ?? null)}><RotateCcw size={15} aria-hidden="true" />Start fresh…</MenuItem>}
       <MenuItem disabled={disabled} onClick={onSettings}><Settings size={15} aria-hidden="true" /> Template Settings</MenuItem>
       <MenuItem destructive disabled={disabled} closeOnSelect={false} onClick={() => setConfirming(true)}><Trash2 size={15} aria-hidden="true" /> Delete</MenuItem>
     </>}
-  </Menu>;
+  </Menu></div>;
 }

@@ -1,3 +1,4 @@
+import { openFreshDecision } from "../studio-product/editorial-controls.mjs";
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { normalizeTemplatePackageV1ToV2 } from '@sleinity/template-core';
@@ -26,7 +27,7 @@ try {
    const record=await r.saveTemplate(s,{name:'Recovery proof'}); s.dispose(); return record;
  },{pkg,familyMode});
  await page.reload();
- const open = async () => { await page.getByRole('button',{name:'Create output',exact:true}).click(); };
+ const open = async () => { await page.getByRole('button',{name: /^Create output(?: · |$)/}).click(); };
  const inspect = () => page.evaluate(async ({id,kind}) => (await import('/src/workspace/studioRecords.ts')).studioRecords.recovery.inspect({kind,templateId:id}),{id:template.id,kind:familyMode?'family':'single'});
  await open(); await page.getByLabel('Headline',{exact:true}).waitFor();
  assert(!await inspect(),'Fresh opening does not persist a recovery payload');
@@ -36,9 +37,9 @@ try {
  await page.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert((await inspect()).payload.contentState.values['text:headline'].value==='Unfinished','Navigation flush persists pending text');
  assert(!await page.getByRole('heading',{name:'Drafts',exact:true}).count(),'Library has no draft catalogue');
- await open(); await page.getByRole('heading',{name:'Continue your draft?',exact:true}).waitFor();
+ await openFreshDecision(page); await page.getByRole('heading',{name:'Continue your draft?',exact:true}).waitFor();
  await page.getByRole('button',{name:'Cancel',exact:true}).click(); assert(await inspect(),'Cancel retains recovery');
- await open(); await page.getByRole('button',{name:'Continue draft',exact:true}).click();
+ await page.getByRole('button',{name:/^Continue draft · /}).click();
  assert(await page.getByLabel('Headline',{exact:true}).inputValue()==='Unfinished','Resume restores text');
  if (familyMode) assert(await page.getByLabel(/^(Selected variant|Design)$/,{exact:true}).inputValue()===template.family.variants[1].id,'Family resumes the selected variant');
  const second = await context.newPage(); await second.goto(page.url()); await second.getByRole('button',{name:'Continue draft',exact:true}).click();
@@ -46,7 +47,7 @@ try {
  checks.push('A second tab supersedes the first editor');
  await second.getByLabel('Headline',{exact:true}).fill('Latest output');
  await second.getByRole('button',{name:/Back to (templates|Library)/,exact:true}).click(); await second.getByRole('heading',{name:'Library',exact:true}).waitFor();
- await second.getByRole('button',{name:'Create output',exact:true}).click(); await second.getByRole('button',{name:'Start from scratch',exact:true}).click();
+ await openFreshDecision(second); await second.getByRole('button',{name:'Start from scratch',exact:true}).click();
  assert(await second.getByLabel('Headline',{exact:true}).inputValue()==='Original','Start from scratch restores defaults');
  await second.getByLabel('Headline',{exact:true}).fill('Finished');
  await second.evaluate(async () => { const r=(await import('/src/workspace/studioRecords.ts')).studioRecords.recovery; window.realRecoveryExport=r.exportAndComplete; r.exportAndComplete=async()=>{throw new Error('Injected export rejection');}; });
@@ -57,7 +58,7 @@ try {
  const download = second.waitForEvent('download'); await second.getByRole('button',{name:'Export PNG',exact:true}).click(); await download;
  await second.getByRole('heading',{name:'Library',exact:true}).waitFor();
  assert(!await inspect(),'Successful export clears recovery and returns to Library');
- await second.getByRole('button',{name:'Create output',exact:true}).click();
+ await second.getByRole('button',{name: /^Create output(?: · |$)/}).click();
  assert(await second.getByLabel('Headline',{exact:true}).inputValue()==='Original','Next output starts from defaults after export');
  await second.screenshot({path:resolve(output,'fresh-after-export.png')});
  await second.getByLabel('Headline',{exact:true}).fill('Cleanup retry');

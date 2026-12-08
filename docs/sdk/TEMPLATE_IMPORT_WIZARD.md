@@ -132,6 +132,14 @@ corrupt or unreadable ZIPs. `snapshot.packageValidation` remains non-null for a
 blocked import for compatibility. Human-readable diagnostics and structured
 phase reports are both available.
 
+For custom import screens, use the SDK diagnostic severity to decide which
+findings need review. The exporter’s source-asset size recommendation is
+informational in `pluginDiagnostics`. The package retains the original
+exporter diagnostic. Missing or unreadable assets, enforced ZIP limits, and
+host-specific image rules still have their own diagnostics. A persistent asset
+store lets the importer reference ZIP assets without embedding their bytes in
+the working package.
+
 Import and rendering are local. The SDK performs no font-provider, cloud or
 other external runtime request.
 

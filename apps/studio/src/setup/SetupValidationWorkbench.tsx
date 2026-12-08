@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useCallback, useMemo, useState } from "react";
 import type { ReactTemplateFieldSessionV2 } from "@sleinity/template-react";
 import { getPackageQualityWorkspaceCounts, groupPackageQualityIssues, type PackageQualityIssue } from "@sleinity/template-react/inspection";
@@ -11,7 +12,8 @@ import { SetupActionGroup, SetupOutcome } from "./SetupPagePrimitives";
 export type SetupIssueOwner = StudioDiagnosticOwner;
 export type SetupIssue = StudioDiagnosticEvidence;
 
-export function SetupValidationWorkbench({ session, quality, family, selectedVariantId, checked, checking, onSelectVariant, onInspectVariant, checkFailure, onCheckAll, onCheckCurrent, onCancelCheck, onOpenOwner }: {
+export function SetupValidationWorkbench({ previewHost, session, quality, family, selectedVariantId, checked, checking, onSelectVariant, onInspectVariant, checkFailure, onCheckAll, onCheckCurrent, onCancelCheck, onOpenOwner }: {
+  previewHost?: HTMLElement | null;
   session: ReactTemplateFieldSessionV2;
   quality: ReturnType<typeof createSetupQualityReport>;
   family?: readonly { id: string; label: string }[];
@@ -65,24 +67,25 @@ export function SetupValidationWorkbench({ session, quality, family, selectedVar
     <SetupPreview session={session} width={packageValue.canvas.width} height={packageValue.canvas.height} highlightNodeId={selected?.nodeId} />
   </SetupPreviewPanel> : <Status tone="attention">Preview evidence unavailable</Status>;
   const counts = displayQuality ? getPackageQualityWorkspaceCounts(displayQuality.report.issues) : null;
+  const warnings = groups.filter(group => group.issues.some(issue => issue.severity === "warning")).length;
   const coverage = family?.length ? family.filter(design => checked?.[design.id]).length : Object.keys(checked ?? {}).length;
   const total = family?.length ?? 1;
   return <section aria-label="Validation workbench" className="studio-restored-validation" data-sdk-export-ready={snapshot.readiness.exportReady ? "true" : "false"}>
 
     <SetupOutcome
       role="status"
-      title={checking ? "Checking designs…" : checkFailure ? "Checks could not finish" : counts?.blockers ? `${counts.blockers} issues require action` : coverage < total ? "Check every design before saving" : snapshot.readiness.exportReady ? "Ready to continue" : "Current checks required"}
+      title={checking ? "Checking designs…" : checkFailure ? "Checks could not finish" : counts?.blockers ? `${counts.blockers} issues require action` : coverage < total ? "Check every design before saving" : snapshot.readiness.exportReady ? `You can continue${warnings ? ` · ${warnings} warning${warnings === 1 ? "" : "s"}` : ""}` : "Current checks required"}
       tone={checkFailure ? "attention" : counts?.blockers ? "blocked" : counts?.warnings || coverage < total ? "attention" : snapshot.readiness.exportReady ? "ready" : "attention"}
       actions={<SetupActionGroup>{checking ? <Button variant="secondary" onClick={onCancelCheck}>Cancel check</Button> : <><Button size="small" variant="secondary" disabled={!packageValue} onClick={() => { setSelected(null); onCheckAll(); }}>{coverage ? "Check again" : "Run checks"}</Button>{family && family.length > 1 && <Button size="small" variant="quiet" disabled={!packageValue} onClick={() => { setSelected(null); onCheckCurrent(); }}>Check preview design</Button>}</>}</SetupActionGroup>}
-    >{checkFailure && <p>{checkFailure}</p>}<p>{coverage} of {total} designs checked{counts?.warnings ? ` · ${counts.warnings} warning locations` : ""}.</p></SetupOutcome>
+    >{checkFailure && <p>{checkFailure}</p>}{(total > 1 || coverage < total) && <p>{coverage} of {total} designs checked.</p>}</SetupOutcome>
     <div className="studio-restored-validation__columns">
       <div className="studio-checks-list-column">
         {displayQuality ? <TemplatePackageQualityPanel compact scopeControl={family && family.length > 1 ? <Select label="Show issues from" value={scope} disabled={Boolean(checking)} onChange={event => void chooseDesign(event.target.value)}><option value="all">All designs</option>{family.map(design => <option key={design.id} value={design.id}>{design.label}{checked?.[design.id] ? "" : " · Not checked"}</option>)}</Select> : null} selectionPending={snapshot.readiness.state === "pending" || snapshot.readiness.state === "idle"} selectionDisabled={Boolean(checking)} report={displayQuality.report} evidenceStates={displayQuality.evidenceStates} selectedIssueId={selected?.id} onSelectIssue={selectIssue}
           renderIssueDetails={issue => packageValue && selected ? <><p className="studio-check-next-action">{owner === "fonts" ? "Link or upload the required face in Fonts." : owner === "fields" ? "Correct the affected field in Fields." : /duplicate.*field|field.*duplicate/i.test(issue.code) ? "Give exported fields unique IDs, then replace the ZIP in Designs." : issue.category === "renderer" ? "Review the highlighted region; renderer limitations are listed in technical details." : "Review the source evidence below. Source corrections require a replacement ZIP in Designs."}</p><TemplatePackageDiagnosticContext key={issue.id} compact inline packageValue={packageValue} resolvedTree={snapshot.resolvedTree} issue={issue} instances={instances} onSelectInstance={selectIssue} preview={false}
-            customAction={owner === "package" ? undefined : { label: owner === "fields" ? "Edit field settings" : "Resolve fonts", onClick: openOwner }} /></> : null}
+            customAction={owner === "package" && issue.category === "renderer" ? undefined : { label: owner === "fields" ? "Edit field settings" : owner === "fonts" ? "Resolve fonts" : "Open designs", onClick: openOwner }} /></> : null}
         /> : <Status tone="attention">Checks are not available yet.</Status>}
       </div>
-      {preview}
+      {previewHost ? createPortal(preview, previewHost) : preview}
 
     </div>
   </section>;

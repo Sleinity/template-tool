@@ -5,6 +5,7 @@ import {
   validateTemplateFieldValueV2,
 } from "./fieldSemanticKernelV2";
 import type { FieldValidationIssueV2 } from "./fieldValidationV2";
+import { isImmutableData } from "./internal/immutableData";
 import { sourceSolidColorHex } from "./sourceColorField";
 import {
   resolveTemplateFieldContentV2,
@@ -69,13 +70,27 @@ function stableValue(value: unknown): unknown {
   );
 }
 
-function stableHash(value: unknown): string {
-  const input = JSON.stringify(stableValue(value));
-  let hash = 0x811c9dc5;
+function hashCharacters(input: string, hash: number): number {
   for (let index = 0; index < input.length; index += 1) {
     hash ^= input.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
+  return hash;
+}
+
+const immutablePackagePrefixes = new WeakMap<TemplatePackageV2, number>();
+
+function hashMaterialization(packageValue: TemplatePackageV2, contentState: TemplateFieldContentStateV1): string {
+  // Hash exactly the historical stable JSON in two parts. Only the prefix
+  // ends at a definition boundary; all canonical content is hashed fresh.
+  const cacheable = isImmutableData(packageValue);
+  let prefix = cacheable ? immutablePackagePrefixes.get(packageValue) : undefined;
+  if (prefix === undefined) {
+    const definition = JSON.stringify(stableValue(packageValue));
+    prefix = hashCharacters(`{"basePackage":${definition},"contentState":`, 0x811c9dc5);
+    if (cacheable) immutablePackagePrefixes.set(packageValue, prefix);
+  }
+  const hash = hashCharacters(`${JSON.stringify(stableValue(contentState))}}`, prefix);
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
@@ -352,10 +367,7 @@ export function materializeTemplateFieldContentV2(
   const hasErrors = fieldIssues.some((item) => item.severity === "error");
   const materializationRevision = hasErrors
     ? null
-    : `field-materialization-v1:${stableHash({
-        basePackage: packageValue,
-        contentState,
-      })}`;
+    : `field-materialization-v1:${hashMaterialization(packageValue, contentState)}`;
   return {
     valid: !hasErrors,
     exportReady: !hasErrors &&

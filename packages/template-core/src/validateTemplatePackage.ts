@@ -3,6 +3,7 @@ import schema from "./schema/template-package-v1.schema.json";
 import { inspectPackageAssetSafety } from "./packageAssetSafety";
 import { resolvePackageAssetReference } from "./assets/packageAssetResolution";
 import { resolvePackageMaskRelationships } from "./masks/packageMaskRelationships";
+import { projectPluginDiagnostics } from "./internal/projectPluginDiagnostics";
 import {
   diagnostic,
   type PackageDiagnostic,
@@ -969,7 +970,7 @@ function validateSemanticPackage(
   return {
     semanticValid: !diagnostics.some((item) => item.severity === "error"),
     diagnostics,
-    pluginDiagnostics: packageValue.diagnostics ?? [],
+    pluginDiagnostics: projectPluginDiagnostics(packageValue.diagnostics),
     motionLinking,
   };
 }
@@ -983,7 +984,7 @@ export function validateTemplatePackage(input: unknown): TemplatePackageValidati
       schemaValid: false,
       semanticValid: false,
       diagnostics: schemaDiagnostics(schemaValidator.errors),
-      pluginDiagnostics: extractPluginDiagnostics(input),
+      pluginDiagnostics: projectPluginDiagnostics(extractPluginDiagnostics(input)),
       motionLinking: null,
     };
   }

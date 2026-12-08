@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { browserStructure, launchBrowser, waitForCurrentReadiness } from "../fidelity/browser.mjs";
 import { loadManifest, parseArguments, repoRoot, stableStringify, verifyFixture } from "../fidelity/core.mjs";
-import { createStudioViteServer } from "../repository/studio-vite-server.mjs";
+import { createStudioViteServer, reloadSingleTemplateFidelityPage } from "../repository/studio-vite-server.mjs";
 import { applyCompatibilityFontFallbacks } from "../repository/studio-font-harness.mjs";
 
 const args = parseArguments(process.argv.slice(2));
@@ -106,7 +106,9 @@ async function capture(id, fieldId = null, includePng = false) {
 }
 
 function fieldContainer(fieldId) {
-  return page.locator(`[data-package-field-id="${fieldId}"]`);
+  // The legacy fidelity host exposes an authored controller and its source
+  // descriptor. Placement controls belong to the typed controller for this node.
+  return page.locator(`[data-package-field-id="image:${fieldId}"][data-package-field-node-id="${nodeByField[fieldId]}"]`);
 }
 
 async function setMode(fieldId, value) {
@@ -115,7 +117,7 @@ async function setMode(fieldId, value) {
 
 async function upload(fieldId) {
   const label = fieldEvidence.find((field) => field.fieldId === fieldId)?.label;
-  await page.getByLabel(`${label} image`, { exact: true }).setInputFiles(replacementPath);
+  await fieldContainer(fieldId).getByLabel(`${label} image`, { exact: true }).setInputFiles(replacementPath);
   await fieldContainer(fieldId).getByRole("button", { name: "Clear replacement" }).waitFor();
 }
 
@@ -145,19 +147,19 @@ try {
     await setMode(field.fieldId, "replacement-fill");
     results.push(await capture(`${field.fieldId}-fill-after-fit`, field.fieldId));
     await waitForAutosave();
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await reloadSingleTemplateFidelityPage(page);
     await page.getByTestId("package-editor-panel").waitFor();
     results.push(await capture(`${field.fieldId}-replacement-fill-reload`, field.fieldId));
     await setMode(field.fieldId, "replacement-fit");
     await waitForAutosave();
     results.push(await capture(`${field.fieldId}-replacement-fit-before-reload`, field.fieldId));
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await reloadSingleTemplateFidelityPage(page);
     await page.getByTestId("package-editor-panel").waitFor();
     results.push(await capture(`${field.fieldId}-replacement-fit-reload`, field.fieldId));
     await fieldContainer(field.fieldId).getByRole("button", { name: "Clear replacement" }).click();
     results.push(await capture(`${field.fieldId}-reset`, field.fieldId, true));
     await waitForAutosave();
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await reloadSingleTemplateFidelityPage(page);
     await page.getByTestId("package-editor-panel").waitFor();
     results.push(await capture(`${field.fieldId}-reset-reload`, field.fieldId));
   }
@@ -165,7 +167,7 @@ try {
   const staleField = fieldEvidence.find((field) => field.fieldId === "main");
   if (!staleField) throw new Error("Main CROP field is required for stale-operation evidence.");
   await page.evaluate(() => { window.__templatePackageImageDecodeDelayMs = 750; });
-  const staleInput = page.getByLabel(`${staleField.label} image`, { exact: true });
+  const staleInput = fieldContainer(staleField.fieldId).getByLabel(`${staleField.label} image`, { exact: true });
   await staleInput.setInputFiles(replacementPath);
   await staleInput.setInputFiles(replacementAssetPath);
   await fieldContainer(staleField.fieldId).getByRole("button", { name: "Clear replacement" }).waitFor();

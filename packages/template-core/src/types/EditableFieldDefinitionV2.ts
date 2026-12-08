@@ -178,6 +178,8 @@ export interface EditableFieldDefinitionBaseV2<
   id: string;
   type: Type;
   label?: string;
+  /** Optional instructions a host can show alongside the field. */
+  description?: string;
   /** Non-semantic host hint; unknown roles always fall back to the type editor. */
   controlRole?: string;
   binding: Binding;
@@ -248,7 +250,7 @@ export type EditableFieldDefinitionV2 =
 /** Portable authoring metadata; immutable imported bindings/defaults are absent. */
 export type TemplateFieldConfigurationV2 = EditableFieldDefinitionV2 extends infer Field
   ? Field extends EditableFieldDefinitionV2
-    ? Pick<Field, "id" | "type" | "label" | "controlRole" | "configuration">
+    ? Pick<Field, "id" | "type" | "label" | "description" | "controlRole" | "configuration">
     : never
   : never;
 

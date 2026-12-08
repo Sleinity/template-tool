@@ -1,4 +1,4 @@
-import { evaluateFieldRenderEvidence, invalidateRuntimeFieldEvidence } from "./fieldRenderEvidence";
+import { evaluateFieldRenderEvidence, fieldsWithCurrentEvidence, invalidateRuntimeFieldEvidence } from "./fieldRenderEvidence";
 import { retainSessionAssetUrls, sessionAssetUrlLeases as familyAssetUrlLeases } from "./sessionAssetUrlLeases";
 import { createStoredAssetHydration } from "./storedAssetHydration";
 import { createSerializedSaveQueue } from "./serializedSaveQueue";
@@ -10,6 +10,7 @@ import {
   reconcileTemplateFieldConfigurationV2,
   resolveTemplateFieldContentV2,
   type EditableFieldDefinitionV2,
+  type FieldValidationIssueV2,
   type FieldLayoutEvidenceV1,
   type FieldRenderValidationStatusV1,
   type ImageReplacementPlacementV1,
@@ -62,7 +63,8 @@ import type {
   TemplateSessionRuntimeReadinessEvidenceV2,
   TemplateSessionV2MutationResult,
 } from "./templateSessionV2";
-import { projectTemplatePackageV2ToRendererV1 } from "./templateSessionV2";
+import { resolvePackageAssetSource } from "@sleinity/template-core/assets";
+import { projectOwnedRendererPackage } from "./projectOwnedRendererPackage";
 import { createResolvedRenderTree, type ResolvedRenderTreeV1, type TemplatePackageV1 } from "@sleinity/template-core";
 
 export const TEMPLATE_FIELD_FAMILY_SESSION_V2_SCHEMA_VERSION =
@@ -303,6 +305,12 @@ export function createTemplateFieldFamilySessionV2(
   let currentPublicationGeneration: number | null = null;
   let publicationLeaseBase = 0;
   let runtimeLoadState: "active" | "loading" | "failed" = "active";
+  let materializationSource: {
+    family: TemplateFieldFamilyV2;
+    variantId: string;
+    assets: TemplatePackageV2["assets"];
+    input: TemplateFieldFamilyV2;
+  } | undefined;
 
   const assertActive = () => {
     if (disposed) throw new Error("TemplateFieldFamilySessionV2 has been disposed.");
@@ -346,9 +354,10 @@ export function createTemplateFieldFamilySessionV2(
   ): TemplatePackageV2["assets"] => {
     const referenced = new Set(Object.values(content.values).flatMap((entry) =>
       typeof entry.value === "object" ? [entry.value.assetId] : []));
-    const retained = { ...assets };
-    for (const assetId of Object.keys(retained)) {
-      if (retained[assetId].type !== "image" || referenced.has(assetId)) continue;
+    let retained = assets;
+    for (const [assetId, asset] of Object.entries(assets)) {
+      if (asset.type !== "image" || referenced.has(assetId)) continue;
+      if (retained === assets) retained = { ...assets };
       delete retained[assetId];
       revokeOwned(assetId);
     }
@@ -438,26 +447,48 @@ export function createTemplateFieldFamilySessionV2(
     selectedVariantId: string,
     sessionAssets: TemplatePackageV2["assets"],
   ) => {
-    const result = materializeTemplateFieldFamilyVariantV2(
-      familyWithAssets(family, selectedVariantId, sessionAssets),
-      selectedVariantId,
-      content,
-    );
+    // Inputs are session-owned. Prepare the asset overlay once per accepted
+    // definition, selection, and asset set, independently of content evidence.
+    const assetsChanged = materializationSource?.family !== family || materializationSource?.assets !== sessionAssets;
+    if (materializationSource?.family !== family ||
+        materializationSource.variantId !== selectedVariantId ||
+        materializationSource.assets !== sessionAssets) {
+      materializationSource = {
+        family,
+        variantId: selectedVariantId,
+        assets: sessionAssets,
+        input: deepFreeze(familyWithAssets(deepFreeze(family), selectedVariantId, deepFreeze(sessionAssets))),
+      };
+    }
+    const result = materializeTemplateFieldFamilyVariantV2(materializationSource.input, selectedVariantId, content);
+    const sameDefinition = snapshot.family === family && snapshot.selectedVariantId === selectedVariantId &&
+      snapshot.sessionAssets === sessionAssets;
+    if (sameDefinition && result.effectivePackage && snapshot.effectivePackage) {
+      result.effectivePackage = snapshot.effectivePackage;
+    }
     const effectivePackage = result.effectivePackage;
     const materialization = result.materialization;
     const workingPackage = materialization?.workingPackage ?? null;
     const rendererPackage = workingPackage
-      ? projectTemplatePackageV2ToRendererV1(workingPackage)
+      ? projectOwnedRendererPackage(workingPackage)
       : null;
     const resolvedTree = rendererPackage ? createResolvedRenderTree(rendererPackage) : null;
     const fields: TemplateSessionFieldStateV2[] = [];
     if (effectivePackage) {
+      const definitions = new Map(effectivePackage.editableFields.map(field => [field.id, field]));
+      const pendingFields = new Set(materialization?.pendingRenderValidation.map(item => item.fieldId));
+      const issuesByField = new Map<string, FieldValidationIssueV2[]>();
+      for (const issue of materialization?.fieldIssues ?? []) {
+        const issues = issuesByField.get(issue.fieldId) ?? [];
+        issues.push(issue);
+        issuesByField.set(issue.fieldId, issues);
+      }
       const packageState = result.packageContentState ?? familyPackageState(effectivePackage, content);
       for (const { index, field } of getOrderedHostEditableFieldsV2(effectivePackage)) {
-        const definition = effectivePackage.editableFields.find((candidate) => candidate.id === field.id)!;
+        const definition = definitions.get(field.id)!;
         const resolved = resolveTemplateFieldContentV2(definition, packageState);
-        const issues = materialization?.fieldIssues.filter((item) => item.fieldId === field.id) ?? [];
-        const pending = materialization?.pendingRenderValidation.find((item) => item.fieldId === field.id);
+        const issues = issuesByField.get(field.id) ?? [];
+        const pending = pendingFields.has(field.id);
         const publishedRenderValidation = fieldRenderValidation.get(field.id);
         fields.push({
           index,
@@ -481,6 +512,16 @@ export function createTemplateFieldFamilySessionV2(
       }
     }
     const media = referencedFamilyMedia(resolvedTree);
+    if (assetsChanged && decodedSources.size) {
+      const reachable = new Set(media.map(asset => asset.source));
+      for (const assets of [...family.variants.map(variant => variant.packageValue.assets), sessionAssets]) {
+        for (const asset of Object.values(assets)) {
+          const source = resolvePackageAssetSource(asset);
+          if (source) reachable.add(source);
+        }
+      }
+      for (const source of decodedSources.keys()) if (!reachable.has(source)) decodedSources.delete(source);
+    }
     for (const asset of media) {
       if (decodedSources.has(asset.source) || typeof Image === "undefined") continue;
       const entry: { state: "pending" | "ready" | "blocked"; reason?: string } = { state: "pending" };
@@ -553,14 +594,8 @@ export function createTemplateFieldFamilySessionV2(
     const otherBlocked = runtimeLoadState === "failed" || snapshot.readiness.assets === "blocked" || runtimeFonts === "blocked" || runtimeRenderer === "blocked";
     const otherPending = runtimeLoadState === "loading" || snapshot.readiness.assets === "pending" || runtimeFonts === "pending" || runtimeRenderer === "pending";
     return publish({
-      fields: snapshot.fields.map((item) => ({
-        ...item,
-        renderValidation: fieldRenderValidation.get(item.descriptor.id) ?? (
-          requirements.some((requirement) => requirement.fieldId === item.descriptor.id)
-            ? { state: "pending" as const, contentRevision, reason: "Current variant requires renderer line evidence." }
-            : item.renderValidation
-        ),
-      })),
+      fields: fieldsWithCurrentEvidence(snapshot.fields, fieldRenderValidation, requirements,
+        "Current variant requires renderer line evidence.", true),
       readiness: {
         ...snapshot.readiness,
         state: deterministicBlocked || otherBlocked || invalid ? "blocked" : otherPending || pending ? "pending" : "ready",
@@ -852,6 +887,7 @@ export function createTemplateFieldFamilySessionV2(
       ...state,
       id: state.descriptor.id,
       type: state.descriptor.type,
+      ...(state.descriptor.description !== undefined ? { description: state.descriptor.description } : {}),
       ...(state.descriptor.controlRole ? { controlRole: state.descriptor.controlRole } : {}),
       configuration: state.descriptor.configuration,
       reset: () => dispatch({ kind: "reset", fieldId: state.descriptor.id }, expectedControllerGeneration),
@@ -906,6 +942,7 @@ export function createTemplateFieldFamilySessionV2(
       runtimeLoadState = "active";
       const selectedVariantId = loadOptions.selectedVariantId ?? family.variants[0]?.id;
       if (!selectedVariantId) throw new Error("A V2 Template Field Family requires at least one variant.");
+      const ownedFamily = deepFreeze(cloneValue(family));
       const contentState = loadOptions.contentState
         ? normalizeFamilyContentForRuntime(loadOptions.contentState)
         : createTemplateFieldFamilyContentStateV3(family);
@@ -923,11 +960,11 @@ export function createTemplateFieldFamilySessionV2(
       for (const asset of retainedReplacements) ownedUrls.set(asset.id, asset.stableUrl!);
       const selectedPackage = family.variants.find((variant) => variant.id === selectedVariantId)?.packageValue;
       invalidateRuntime(selectedPackage);
-      const derived = derive(family, contentState, selectedVariantId, sessionAssets);
+      const derived = derive(ownedFamily, contentState, selectedVariantId, sessionAssets);
       publish({
         operationRevision: snapshot.operationRevision + 1,
         savedFamilyId: null,
-        family: deepFreeze(cloneValue(family)),
+        family: ownedFamily,
         contentState: deepFreeze(cloneValue(contentState)),
         selectedVariantId,
         sessionAssets,
@@ -945,7 +982,10 @@ export function createTemplateFieldFamilySessionV2(
         const index = fields.findIndex((entry) => entry.id === field.id);
         if (seen.has(field.id) || index < 0 || fields[index].type !== field.type) throw new Error("Configuration requires unique existing field IDs and unchanged types.");
         seen.add(field.id);
-        fields[index] = cloneValue({ id: field.id, type: field.type, label: field.label, controlRole: field.controlRole, configuration: field.configuration }) as TemplateFieldFamilyFieldV2;
+        fields[index] = cloneValue({
+          id: field.id, type: field.type, label: field.label, controlRole: field.controlRole, configuration: field.configuration,
+          ...(field.description === undefined ? {} : { description: field.description }),
+        }) as TemplateFieldFamilyFieldV2;
       }
       family.fields = fields;
       if (update.editableFieldOrder) family.editableFieldOrder = [...update.editableFieldOrder];
@@ -1134,8 +1174,9 @@ export function createTemplateFieldFamilySessionV2(
         evidence.publicationGeneration !== currentPublicationGeneration
       ) return false;
       const previousValidation = fieldRenderValidation.get(field.id);
-      fieldRenderValidation.set(field.id, evaluateFieldRenderEvidence(field, evidence));
-      if (JSON.stringify(previousValidation) === JSON.stringify(fieldRenderValidation.get(field.id))) return true;
+      const validation = evaluateFieldRenderEvidence(field, evidence);
+      if (JSON.stringify(previousValidation) === JSON.stringify(validation)) return true;
+      fieldRenderValidation.set(field.id, validation);
       publishRuntimeOnly();
       return true;
     },
@@ -1304,6 +1345,7 @@ export function createTemplateFieldFamilySessionV2(
       revokeOwned();
       revokeSources();
       decodedSources.clear();
+      materializationSource = undefined;
       controllerGeneration += 1;
       invalidateRuntime(null);
       const empty = emptySnapshot();
@@ -1329,6 +1371,8 @@ export function createTemplateFieldFamilySessionV2(
     dispose() {
       if (disposed) return;
       disposed = true;
+      decodedSources.clear();
+      materializationSource = undefined;
       controllerGeneration += 1;
       revokeOwned();
       revokeSources();

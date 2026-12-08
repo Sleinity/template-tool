@@ -28,6 +28,7 @@ import type {
   PackageQualitySeverity,
   PackageQualitySupplementalDiagnostic,
 } from "./types";
+import { isRepresentedSourceProjection } from "./sourceProjectionEvidence";
 import { adaptLoadedSourceDiagnostics } from "./loadedSourceDiagnosticAdapter";
 import {
   getDiagnosticAudience,
@@ -185,6 +186,23 @@ function whyItMatters(
 
 function isLargeMediaPerformanceDiagnostic(code: string): boolean {
   return /large.*asset|asset.*large/i.test(code);
+}
+
+function projectPluginWarning(packageValue: TemplatePackageV1, issue: IssueInput): IssueInput {
+  if (issue.origin !== "plugin" || issue.severity !== "warning" ||
+      issue.blocksImport || issue.blocks.length > 0) return issue;
+  if (issue.code === "LARGE_EMBEDDED_ASSET") return {
+    ...issue,
+    severity: "info",
+    whyItMatters: "A smaller source image may improve preview startup time.",
+  };
+  if (!isRepresentedSourceProjection(packageValue, issue)) return issue;
+  return {
+    ...issue,
+    severity: "info",
+    audience: "technical-trace",
+    whyItMatters: "The source evidence is retained. This finding does not identify a difference in the supported projection.",
+  };
 }
 
 function supplementalIssue(
@@ -509,9 +527,10 @@ export function createTemplatePackageQualityReport({
   );
   const inputs: IssueInput[] = loadedSourceDiagnostics
     ? adaptLoadedSourceDiagnostics(loadedSourceDiagnostics.diagnostics).map(
-        (issue) => ({
+        (issue) => projectPluginWarning(packageValue, {
           ...issue,
-          severity: isLargeMediaPerformanceDiagnostic(issue.code) ? "info" : issue.severity,
+          severity: isLargeMediaPerformanceDiagnostic(issue.code) && !issue.blocksImport &&
+            issue.severity === "warning" ? "info" : issue.severity,
           whyItMatters: isLargeMediaPerformanceDiagnostic(issue.code)
             ? "The asset is available for import and export; only preview startup performance may be affected."
             : issue.whyItMatters,
@@ -543,7 +562,7 @@ export function createTemplatePackageQualityReport({
   });
 
   supplementalDiagnostics.forEach((diagnostic) => {
-    inputs.push(supplementalIssue(diagnostic));
+    inputs.push(projectPluginWarning(packageValue, supplementalIssue(diagnostic)));
   });
 
   const inventoryOnlyPluginCodes = new Set([
@@ -575,7 +594,7 @@ export function createTemplatePackageQualityReport({
           : /^PREVIEW_/i.test(diagnostic.code)
             ? "preview"
             : "source";
-    inputs.push({
+    const issue: IssueInput = {
       origin: "plugin",
       code: diagnostic.code,
       severity,
@@ -595,7 +614,8 @@ export function createTemplatePackageQualityReport({
         normalizedValue: diagnostic.normalizedValue,
         ...diagnostic.details,
       },
-    });
+    };
+    inputs.push(diagnostic.severity === "warning" ? projectPluginWarning(packageValue, issue) : issue);
   });
 
   if (packageValue.editableFields.length === 0) {

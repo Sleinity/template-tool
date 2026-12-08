@@ -26,6 +26,7 @@ import {
   type SceneUnmappedProperty,
 } from "./types";
 import { FIGMA_KEYS_MAPPED_TO_SCENE } from "./sourceToSceneMapping";
+import { getFigmaProducerPolicy } from "../figmaProducerPolicy";
 import {
   findMaskRelationshipForSource,
   resolvePackageMaskRelationships,
@@ -100,6 +101,8 @@ function property<T>({
     stage:
       candidate.authority === "figma-extension"
         ? "raw-source"
+        : candidate.authority === "normalized-source"
+          ? "normalization"
         : candidate.authority === "enrichment"
           ? "enrichment"
           : candidate.authority === "user-working-package"
@@ -116,6 +119,53 @@ function property<T>({
 
 function candidate(authority: ScenePropertyAuthority, sourcePath: string, value: unknown, reason: string): ScenePropertyCandidate {
   return { authority, sourcePath, value: clone(value), selected: false, reason };
+}
+
+/** Imported history explains canonical values; it never supplies current geometry. */
+function retainGeometryNormalization(
+  result: CanonicalSceneNodeV1, node: TemplateNode, packageValue: TemplatePackageV1,
+  baseNode: TemplateNode | null,
+  borrowSourceEvidence: boolean,
+): void {
+  if (!getFigmaProducerPolicy(packageValue.source)?.localGeometry) return;
+  const root = packageValue.nodes[packageValue.rootNodeId];
+  const history = root?.extensions?.geometryNormalization;
+  if (!isRecord(history) || history.schemaVersion !== "figma-geometry-normalization-v1" || history.producerVersion !== packageValue.source?.pluginVersion) return;
+  const historyPath = `/nodes/${packageValue.rootNodeId.replace(/~/g,"~0").replace(/\//g,"~1")}/extensions/geometryNormalization`;
+  if (node.id === packageValue.rootNodeId) result.geometry.relativeBounds.provenance.push({
+    stage: history.mode === "legacy" ? "fallback" : "normalization", sourcePath: historyPath,
+    value: borrowSourceEvidence ? history : clone(history), note: "Immutable import history; current canonical geometry remains authoritative.",
+  });
+  if (history.mode !== "axis-aligned-local" || !isRecord(history.selected) || !isRecord(history.selected.nodes) || !isRecord(history.original) || !isRecord(history.original.nodes)) return;
+  const selected = history.selected.nodes[node.id], original = history.original.nodes[node.id];
+  if (!isRecord(selected) || !isRecord(original) || !isRecord(selected.bounds) || !isRecord(original.bounds) || !isRecord(selected.sizing) || !isRecord(original.sizing)) return;
+  const at = (v: unknown, keys: string[]): unknown => keys.reduce<unknown>((current,key)=>isRecord(current)?current[key]:undefined,v);
+  const explained = <T>(current: T, keys: string[]): SceneProperty<T> => {
+    const imported = at(selected,keys), previous = at(original,keys), base = baseNode ? at(baseNode,keys) : undefined;
+    const edited = baseNode !== null && !recordsEqual(current,base ?? null);
+    const matchesImport = recordsEqual(current,imported);
+    const authority: ScenePropertyAuthority = edited ? "user-working-package" : matchesImport ? "normalized-source" : "canonical-package";
+    const p = property({ value: current, authority, sourcePath: `nodes.${node.id}.${keys.join(".")}`,
+      candidates: [candidate("normalized-source",`${historyPath}/selected/nodes/${node.id}/${keys.join("/")}`,imported,"Selected local geometry at import; later canonical edits win."),
+        candidate("figma-extension",`${historyPath}/original/nodes/${node.id}/${keys.join("/")}`,previous,"Retained legacy producer projection, superseded only for this source contract.")],
+    });
+    const needed = keys[0] === "sizing"
+      ? [keys[2] === "value" ? keys[1] === "horizontal" ? "width" : "height" : `${keys[2]}${keys[1] === "horizontal" ? "Width" : "Height"}`]
+      : ["width","height","absoluteTransform"];
+    if (Array.isArray(selected.sourcePaths)) for (const sourcePath of selected.sourcePaths) if (typeof sourcePath === "string" && sourcePath.startsWith("/") && needed.includes(sourcePath.split("/").pop() ?? "")) {
+      if (keys[0] === "bounds" && keys[1] === "absolute" && !sourcePath.startsWith(`/nodes/${node.id.replace(/~/g,"~0").replace(/\//g,"~1")}/`)) continue;
+      const value = at(packageValue,sourcePath.slice(1).split("/").map(key=>key.replace(/~1/g,"/").replace(/~0/g,"~")));
+      if (value !== undefined) p.provenance.push({stage:"raw-source",sourcePath:isRecord(value)&&Object.prototype.hasOwnProperty.call(value,"value")?sourcePath+"/value":sourcePath,value:clone(isRecord(value)&&Object.prototype.hasOwnProperty.call(value,"value")?value.value:value),note:"Detached source evidence, not a runtime override."});
+    }
+    return p;
+  };
+  const rootHistory = node.id === packageValue.rootNodeId ? result.geometry.relativeBounds.provenance[result.geometry.relativeBounds.provenance.length - 1] : undefined;
+  result.geometry.absoluteBounds = explained(result.geometry.absoluteBounds.value,["bounds","absolute"]);
+  result.geometry.relativeBounds = explained(result.geometry.relativeBounds.value,["bounds","relative"]);
+  if (rootHistory) result.geometry.relativeBounds.provenance.push(rootHistory);
+  for (const axis of ["horizontal","vertical"] as const) for (const key of ["value","min","max"] as const) {
+    result.layout.sizing[axis][key] = explained(node.sizing[axis][key] ?? null,["sizing",axis,key]);
+  }
 }
 
 function collectNodeOrder(packageValue: TemplatePackageV1): string[] {
@@ -347,6 +397,7 @@ function transformNode(
   packageValue: TemplatePackageV1,
   order: string[],
   context: CanonicalSceneTransformationContext,
+  borrowSourceEvidence: boolean,
 ): { node: CanonicalSceneNodeV1; unmapped: SceneUnmappedProperty[] } {
   const maskResolution = resolvePackageMaskRelationships(packageValue);
   const declaredMask = findMaskRelationshipForSource(maskResolution.relationships, node.id);
@@ -365,7 +416,7 @@ function transformNode(
   const media = mediaSection(node, packageValue, baseNode);
   const mappedKeys = raw ? Object.keys(raw).filter((key) => FIGMA_KEYS_MAPPED_TO_SCENE.has(key)).sort() : [];
   const unmappedKeys = raw ? Object.keys(raw).filter((key) => !FIGMA_KEYS_MAPPED_TO_SCENE.has(key)).sort() : [];
-  const unmapped = unmappedKeys.map((key): SceneUnmappedProperty => ({ nodeId: node.id, sourcePath: `nodes.${node.id}.extensions.figma.${key}`, key, value: clone(raw?.[key]), preservationPath: `nodes.${node.id}.provenance.rawFigmaExtension.${key}` }));
+  const unmapped = unmappedKeys.map((key): SceneUnmappedProperty => ({ nodeId: node.id, sourcePath: `nodes.${node.id}.extensions.figma.${key}`, key, value: borrowSourceEvidence ? raw?.[key] : clone(raw?.[key]), preservationPath: `nodes.${node.id}.provenance.rawFigmaExtension.${key}` }));
   const rawHorizontalConstraint = nullableString(rawConstraints?.horizontal)?.toUpperCase() ?? null;
   const rawVerticalConstraint = nullableString(rawConstraints?.vertical)?.toUpperCase() ?? null;
   const clipValue = node.layout.clipContent || node.appearance.clipContent === true;
@@ -470,8 +521,9 @@ function transformNode(
       styles: clone(raw?.styles ?? raw?.styleId ?? null),
     },
     capabilities: [],
-    provenance: { canonicalPath: `nodes.${node.id}`, rawFigmaExtension: clone(raw), rendererHint: clone(packageValue.rendererHints?.[node.id] ?? null), packageDiagnostics: clone((packageValue.diagnostics ?? []).filter((diagnostic) => diagnostic.nodeId === node.id)), mappedRawFigmaKeys: mappedKeys, unmappedRawFigmaKeys: unmappedKeys },
+    provenance: { canonicalPath: `nodes.${node.id}`, rawFigmaExtension: borrowSourceEvidence ? raw : clone(raw), rendererHint: clone(packageValue.rendererHints?.[node.id] ?? null), packageDiagnostics: clone((packageValue.diagnostics ?? []).filter((diagnostic) => diagnostic.nodeId === node.id)), mappedRawFigmaKeys: mappedKeys, unmappedRawFigmaKeys: unmappedKeys },
   };
+  retainGeometryNormalization(result, node, packageValue, baseNode, borrowSourceEvidence);
   result.capabilities = capabilitiesForNode(node, text, media);
   if (!order.includes(node.id)) throw new Error(`Internal scene transform order error for ${node.id}`);
   return { node: result, unmapped };
@@ -486,8 +538,22 @@ export function createCanonicalSceneGraph(
   packageValue: TemplatePackageV1,
   context: CanonicalSceneTransformationContext = {},
 ): CanonicalSceneGraphResult {
+  return projectScene(packageValue, context, false);
+}
+
+/** Renderer-private: layout only reads this projection during the lifetime of the current package. */
+export function createRendererLayoutScene(packageValue: TemplatePackageV1): CanonicalSceneGraphV1 {
+  const borrowSourceEvidence = getFigmaProducerPolicy(packageValue.source)?.localGeometry === true;
+  return projectScene(packageValue, {}, borrowSourceEvidence).graph;
+}
+
+function projectScene(
+  packageValue: TemplatePackageV1,
+  context: CanonicalSceneTransformationContext,
+  borrowSourceEvidence: boolean,
+): CanonicalSceneGraphResult {
   const order = collectNodeOrder(packageValue);
-  const transformed = order.filter((id) => Boolean(packageValue.nodes[id])).map((id) => transformNode(packageValue.nodes[id], packageValue, order, context));
+  const transformed = order.filter((id) => Boolean(packageValue.nodes[id])).map((id) => transformNode(packageValue.nodes[id], packageValue, order, context, borrowSourceEvidence));
   const nodes = Object.fromEntries(transformed.map(({ node }) => [node.identity.id, node]));
   const unmappedProperties = transformed.flatMap(({ unmapped }) => unmapped);
   const capabilities = [...new Map(Object.values(nodes).flatMap((node) => node.capabilities).map((capability) => [`${capability.capabilityId}:${capability.strategy}`, capability])).values()];

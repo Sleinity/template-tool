@@ -1,6 +1,14 @@
 # Template SDK changelog
 
-Consolidated changes for the Core, Browser and React packages, covering the recorded SDK releases from 0.2.0 through 2.0.1. Upgrade all three packages together. Historical entries describe their release's contract; current 2.x integrations use native V2 workflows. V1 APIs and wizard flows mentioned in older entries were retired in 2.0.0.
+Consolidated changes for the Core, Browser and React packages, covering SDK versions from 0.2.0 through the 2.1.0 candidate. Upgrade all three packages together. Historical entries describe their release's contract; current 2.x integrations use native V2 workflows. V1 APIs and wizard flows mentioned in older entries were retired in 2.0.0.
+
+## 2.1.0
+
+- Accept Figma Exporter 0.6.2 and its qualified release-candidate formats in addition to 0.6.1. Eligible designs retain exact local geometry and fractional logical dimensions during PNG export.
+- Reuse validated field definitions during native session edits. Studio still owns its editing modes and autosave schedule.
+- Add optional V2 field descriptions with Family inheritance, per-design overrides and explicit clearing.
+- Report source asset size recommendations as informational in import. Avoid redundant asset decoding and hashing copies.
+- Keep existing canonical 2.2 packages and SDK 2.0.1 V2 saved records compatible.
 
 ## 2.0.1
 

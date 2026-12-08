@@ -76,7 +76,7 @@
     "preview": "node scripts/repository/run-studio-script.mjs preview",
     "packages:build": "pnpm --filter './packages/*' build",
     "packages:typecheck": "pnpm --filter './packages/*' typecheck",
-    "packages:pack:check": "node scripts/repository/verify-package-archives.mjs",
+    "packages:pack:check": "node scripts/repository/check-packed-schema-inputs.mjs && node scripts/repository/verify-package-archives.mjs",
     "packed-consumer:verify": "node scripts/repository/verify-packed-consumer.mjs",
     "curated-bundles:verify": "node scripts/repository/verify-curated-entry-bundles.mjs",
     "packed-core-node:verify": "node scripts/repository/verify-packed-core-node.mjs",

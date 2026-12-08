@@ -1,0 +1,2 @@
+# This development plugin is deliberately independent of the renderer workspace.
+packages: []

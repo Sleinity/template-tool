@@ -38,7 +38,7 @@ try {
   await page.getByRole("button", { name: "Save template", exact: true }).click();
   await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
   const card = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
-  await card.getByRole("button", { name: "Create output", exact: true }).click();
+  await card.getByRole("button", { name: /^Create output(?: · |$)/ }).click();
   await page.getByTestId("studio-draft-editor").waitFor();
   await waitForCurrentReadiness(page, '[data-testid="studio-draft-editor"] [data-template-package-canvas]');
   const colorInputs = page.locator('[data-testid="studio-draft-editor"] input[type="color"]');

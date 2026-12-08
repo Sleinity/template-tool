@@ -130,3 +130,26 @@ const make = () => { const clock = new Clock(); return { clock, coordinator: new
   assert(order.join() === "candidate,restored,visibility" && coordinator.provisionalCount === 0 && coordinator.invalidCount === 1, "Other mutations wait for validation without flushing unrelated invalid input");
   coordinator.dispose();
 }
+
+for (const state of ["valid", "invalid", "composing"] as const) {
+  const { coordinator } = make();
+  const committed: string[] = [];
+  let release!: () => void;
+  coordinator.schedule("first", { valid: true, commit: async () => {
+    await new Promise<void>(resolve => { release = resolve; });
+    committed.push("first");
+    return { accepted: true };
+  } });
+  const leaving = coordinator.flush();
+  await tick();
+  coordinator.schedule("second", { valid: state === "valid", composing: state === "composing", commit: () => {
+    committed.push("second");
+    return { accepted: true };
+  } });
+  release();
+  const result = await leaving;
+  assert(result.accepted === (state === "valid"), "Flush includes a second field added while the first is committing.");
+  assert(committed.join() === (result.accepted ? "first,second" : "first"), "Invalid or composing input remains local.");
+  assert(result.accepted ? !coordinator.dirty : result.invalidKeys.join() === "second", "Navigation reports remaining drafts accurately.");
+  coordinator.dispose();
+}

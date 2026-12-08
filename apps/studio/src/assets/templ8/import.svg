@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="15" viewBox="0 0 16 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<path id="Subtract" d="M4.11426 0C4.97618 0 5.77751 0.443936 6.23438 1.1748L7.85352 3.76465C7.93342 3.8925 8.06557 3.97704 8.21289 3.99609L8.27734 4H13.5C14.8807 4 16 5.11929 16 6.5V7.25C16 7.66421 15.6642 8 15.25 8C14.8358 8 14.5 7.66421 14.5 7.25V6.5C14.5 5.94772 14.0523 5.5 13.5 5.5H8.27734C7.58776 5.5 6.94653 5.14433 6.58105 4.55957L4.96191 1.96973C4.77913 1.67759 4.45889 1.5 4.11426 1.5H2.5C1.94772 1.5 1.5 1.94772 1.5 2.5V11.5C1.5 12.0523 1.94772 12.5 2.5 12.5H7.25C7.66421 12.5 8 12.8358 8 13.25C8 13.6642 7.66421 14 7.25 14H2.5C1.11929 14 0 12.8807 0 11.5V2.5C0 1.11929 1.11929 0 2.5 0H4.11426Z" fill="#E7E7E7"/>
+<path id="Vector 242" d="M6 2H12C13.1046 2 14 2.89543 14 4V4.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#E7E7E7"/>
+<path id="Vector 243" d="M11.25 11.9796L13.25 10.25L15.25 11.9796M13.25 10.25L13.25 14.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#E7E7E7"/>
+</g>
+</svg>

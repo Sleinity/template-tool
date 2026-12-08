@@ -325,12 +325,12 @@ export function TemplatePackageQualityPanel({
           </details>
         ) : null);
   const statusControl = (<Select label="Status" value={severity} onChange={event => setSeverity(event.target.value as PackageQualitySeverityFilter)}>
-            <option value="unresolved">Needs review ({workspaceCounts.blockers + workspaceCounts.warnings})</option>
-            <option value="blockers">Blocked ({workspaceCounts.blockers})</option>
-            <option value="review">Warnings ({workspaceCounts.warnings})</option>
-            <option value="repaired">Repaired ({workspaceCounts.repaired})</option>
-            <option value="info">Information ({workspaceCounts.info})</option>
-            <option value="all">All ({allVisibleCount})</option>
+            <option value="unresolved">Needs review{!compact && ` (${workspaceCounts.blockers + workspaceCounts.warnings})`}</option>
+            <option value="blockers">Blocked{!compact && ` (${workspaceCounts.blockers})`}</option>
+            <option value="review">Warnings{!compact && ` (${workspaceCounts.warnings})`}</option>
+            <option value="repaired">Repaired{!compact && ` (${workspaceCounts.repaired})`}</option>
+            <option value="info">Information{!compact && ` (${workspaceCounts.info})`}</option>
+            <option value="all">All{!compact && ` (${allVisibleCount})`}</option>
           </Select>);
   const statusTitle = report.status === "blocked" ? "Blocked" : report.status === "review" ? "Needs attention" : "Ready";
   return (
@@ -409,10 +409,10 @@ export function TemplatePackageQualityPanel({
       </div>
 
       </section>
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
+      {(!compact || filtersActive) && <div className="mt-4 flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
         <p className="text-sm font-medium text-content-primary">{groups.length} {groups.length === 1 ? "finding" : "findings"}{filtered.length !== groups.length ? ` · ${filtered.length} locations` : ""}</p>
         {filtersActive ? <Button variant="quiet" size="small" leadingIcon={<RotateCcw size={14} />} onClick={resetFilters}>Reset filters</Button> : null}
-      </div>
+      </div>}
 
       <ConnectedList label="Check issues" className="package-quality-panel__issues" aria-live="polite">
         {groups.length > 0 ? groups.map((group) => (

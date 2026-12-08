@@ -37,9 +37,9 @@ const importMarkup = renderToStaticMarkup(
 assert(
   appMarkup.includes("Library") &&
     appMarkup.includes("Add template") &&
-    appMarkup.includes("Choose a template to create an output") &&
+    appMarkup.includes("mt-workspace") && appMarkup.includes("Open Library") &&
     !appMarkup.includes("studio-draft-title"),
-  "Studio defaults to canonical V2 authoring and labels the isolated V1 archive compatibility entry.",
+  "Studio starts in the workspace with Library access and the Add template action.",
 );
 assert(
   importMarkup.includes("Template setup") &&

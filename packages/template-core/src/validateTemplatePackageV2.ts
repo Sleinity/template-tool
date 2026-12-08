@@ -12,6 +12,8 @@ import type {
   TemplatePackageV2,
 } from "./types";
 import { validateTemplatePackage } from "./validateTemplatePackage";
+import { isImmutableData } from "./internal/immutableData";
+import { projectPluginDiagnostics } from "./internal/projectPluginDiagnostics";
 
 type SchemaValidator = ReturnType<Ajv2020["compile"]>;
 let validateSchema: SchemaValidator | null = null;
@@ -219,32 +221,12 @@ function validateUncachedTemplatePackageV2(input: unknown): TemplatePackageValid
     schemaValid: true,
     semanticValid: !diagnostics.some((item) => item.severity === "error"),
     diagnostics,
-    pluginDiagnostics: packageValue.diagnostics ?? [],
+    pluginDiagnostics: projectPluginDiagnostics(packageValue.diagnostics),
     motionLinking: null,
   };
 }
 
-// Session bases are deeply frozen plain data. Mutable public inputs always take
-// the full validator; neither object identity nor a shallow freeze proves safety.
-const immutableValues = new WeakSet<object>();
 const immutableValidation = new WeakMap<object, TemplatePackageValidationResult>();
-function isImmutableData(value: unknown, visiting = new WeakSet<object>()): boolean {
-  if (!value || typeof value !== "object") return typeof value !== "function";
-  if (immutableValues.has(value)) return true;
-  if (!Object.isFrozen(value) || visiting.has(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== Array.prototype && prototype !== null) return false;
-  visiting.add(value);
-  for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(value))) {
-    if (!("value" in descriptor) || !isImmutableData(descriptor.value, visiting)) {
-      visiting.delete(value);
-      return false;
-    }
-  }
-  visiting.delete(value);
-  immutableValues.add(value);
-  return true;
-}
 
 export function validateTemplatePackageV2(input: unknown): TemplatePackageValidationResult {
   const cacheable = input !== null && typeof input === "object" && isImmutableData(input);

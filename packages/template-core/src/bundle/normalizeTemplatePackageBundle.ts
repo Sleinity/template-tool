@@ -3,6 +3,7 @@ import { parseFigmaUrl, type ParsedFigmaUrl } from "../enrichment/parseFigmaUrl"
 import { resolveSourceColorFill } from "../sourceColorField";
 import { parseSourceDateDisplay } from "../sourceDateField";
 import { parseSourceNumberDisplay } from "../sourceNumberField";
+import { normalizeFigmaGeometry } from "./figmaGeometryNormalization";
 
 const FIELD_TYPES = new Set(["text", "textarea", "image", "color", "number", "date", "boolean"]);
 const PORTABLE_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/u;
@@ -1179,6 +1180,7 @@ export function normalizeTemplatePackageBundleTemplate(
     };
   }
 
+  diagnostics.push(...normalizeFigmaGeometry(normalizedTemplateJson));
   diagnostics.push(...normalizeExternalAssets(normalizedTemplateJson));
   diagnostics.push(...normalizeUnsupportedPaints(normalizedTemplateJson));
   diagnostics.push(...normalizeSolidPaintOpacity(normalizedTemplateJson));

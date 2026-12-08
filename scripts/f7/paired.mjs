@@ -190,7 +190,7 @@ try {
       await page.goto(servers.current.url + '/');
       await page.getByRole('heading', { name: 'Library', exact: true }).waitFor();
       const card = page.locator('article').filter({ has: page.getByRole('heading', { name: 'F7 production Family smoke', exact: true }) });
-      await card.getByRole('button', { name: 'Create output', exact: true }).click();
+      await card.getByRole('button', { name: /^Create output(?: · |$)/ }).click();
       await page.getByTestId('studio-draft-editor').waitFor();
       const select = page.getByLabel(/^(Selected variant|Design)$/, { exact: true });
       const options = await select.locator('option').evaluateAll(options => options.map(o => o.value)); assert.equal(options.length, 3);

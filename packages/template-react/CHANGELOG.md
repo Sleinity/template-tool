@@ -1,5 +1,19 @@
 # @sleinity/template-react
 
+## 2.1.0
+
+### Minor Changes
+
+- Accept exporter 0.6.2 ZIPs alongside 0.6.1. Use validated local geometry for eligible 0.6.2 designs and retain fractional logical dimensions during PNG export. Existing 0.6.1 ZIPs and SDK 2.0.1 saved sessions can be opened directly.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @sleinity/template-core@2.1.0
+  - @sleinity/template-browser@2.1.0
+
 ## 2.0.1
 
 ### Patch Changes

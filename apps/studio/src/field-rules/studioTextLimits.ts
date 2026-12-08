@@ -39,8 +39,20 @@ export function normalizeStudioTextOverride(override: TemplateFieldFamilyVariant
   return { ...structuredClone(override), configuration } as TemplateFieldFamilyVariantFieldOverrideV2;
 }
 
-export function studioTextCounter(value: string, maximum?: number) {
-  const count = countTemplateFieldGraphemesV1(value);
+export function createStudioCharacterCounter(count = countTemplateFieldGraphemesV1) {
+  let latest: { value: string; count: number } | undefined;
+  let previous: typeof latest;
+  return (value: string): number => {
+    if (latest?.value === value) return latest.count;
+    if (previous?.value === value) return previous.count;
+    previous = latest;
+    latest = { value, count: count(value) };
+    return latest.count;
+  };
+}
+
+export function studioTextCounter(value: string, maximum?: number, countCharacters = countTemplateFieldGraphemesV1) {
+  const count = countCharacters(value);
   const warningAt = studioCharacterWarningAt(maximum);
   return {
     count,
@@ -51,11 +63,15 @@ export function studioTextCounter(value: string, maximum?: number) {
   };
 }
 
-export function acceptStudioTextInput(previous: string, next: string, maximum?: number): StudioTextInputResult {
-  const previousCount = countTemplateFieldGraphemesV1(previous);
-  const nextCount = countTemplateFieldGraphemesV1(next);
-  const accepted = next === previous || maximum === undefined || nextCount <= maximum || nextCount < previousCount;
-  return { accepted, value: accepted ? next : previous, count: accepted ? nextCount : previousCount, reason: accepted ? null : "characters" };
+export function acceptStudioTextInput(previous: string, next: string, maximum?: number, countCharacters = countTemplateFieldGraphemesV1): StudioTextInputResult {
+  const nextCount = countCharacters(next);
+  if (next === previous || maximum === undefined || nextCount <= maximum) {
+    return { accepted: true, value: next, count: nextCount, reason: null };
+  }
+  const previousCount = countCharacters(previous);
+  return nextCount < previousCount
+    ? { accepted: true, value: next, count: nextCount, reason: null }
+    : { accepted: false, value: previous, count: previousCount, reason: "characters" };
 }
 
 export interface StudioTextInputResult {

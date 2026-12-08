@@ -211,6 +211,7 @@ export function applyTemplateReimportV2(
     return {
       ...imported,
       ...(previous.label !== undefined ? { label: previous.label } : {}),
+      ...(previous.description !== undefined ? { description: previous.description } : {}),
       ...(previous.controlRole !== undefined ? { controlRole: previous.controlRole } : {}),
       configuration: cloneValue(previous.configuration),
     } as EditableFieldDefinitionV2;

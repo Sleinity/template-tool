@@ -5,6 +5,7 @@ interface EditorLayoutProps {
   panel: ReactNode;
   preview: ReactNode;
   toolbar?: ReactNode;
+  workspaceReturn?: ReactNode;
   panelPosition?: "left" | "right";
   contentInactive?: boolean;
   previewInactive?: boolean;
@@ -16,6 +17,7 @@ export function EditorLayout({
   panel,
   preview,
   toolbar,
+  workspaceReturn,
   panelPosition = "right",
   contentInactive = false,
   previewInactive = false,
@@ -32,6 +34,7 @@ export function EditorLayout({
     <AppShell
       className={shellClassName}
       workspaceMinimum={768}
+      workspaceReturn={workspaceReturn}
       mainLabel="Template workspace"
       workspaceMessage="The full template workspace is available on tablet and desktop. Use a screen at least 768 pixels wide to edit fields and inspect the preview."
     >

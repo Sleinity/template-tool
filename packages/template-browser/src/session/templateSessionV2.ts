@@ -1,4 +1,5 @@
-import { evaluateFieldRenderEvidence, invalidateRuntimeFieldEvidence } from "./fieldRenderEvidence";
+import { projectOwnedRendererPackage } from "./projectOwnedRendererPackage";
+import { evaluateFieldRenderEvidence, fieldsWithCurrentEvidence, invalidateRuntimeFieldEvidence } from "./fieldRenderEvidence";
 import { resolvePackageAssetSource } from "@sleinity/template-core/assets";
 import { retainSessionAssetUrls, sessionAssetUrlLeases } from "./sessionAssetUrlLeases";
 import { createStoredAssetHydration } from "./storedAssetHydration";
@@ -14,7 +15,6 @@ import {
   reconcileTemplateFieldConfigurationV2,
   resolveTemplateFieldContentV2,
   type ColorInputV1,
-  type EditableFieldBinding,
   type EditableFieldDefinitionV2,
   type FieldLayoutEvidenceV1,
   type FieldRenderValidationStatusV1,
@@ -140,6 +140,7 @@ interface TemplateFieldControllerBaseV2<
   id: string;
   type: Field["type"];
   controlRole?: string;
+  description?: string;
   configuration: Field["configuration"];
   descriptor: Field;
   value: Value;
@@ -293,26 +294,7 @@ function emptySnapshot(): TemplateSessionV2Snapshot {
 export function projectTemplatePackageV2ToRendererV1(
   packageValue: TemplatePackageV2,
 ): TemplatePackageV1 {
-  const editableFields: EditableFieldBinding[] = packageValue.editableFields.map((field) => ({
-    id: field.id,
-    type: field.type,
-    nodeId: field.binding.nodeId,
-    property: field.binding.kind === "image-content"
-      ? "image.assetId"
-      : field.binding.kind === "solid-fill-color"
-        ? `appearance.fills.${field.binding.sourceIndex}.color`
-        : field.binding.kind === "structural-visibility"
-          ? "visible"
-          : "text.characters",
-    ...(field.label !== undefined ? { label: field.label } : {}),
-    defaultValue: field.type === "image" ? field.defaultValue.assetId : field.defaultValue,
-  }));
-  const { editableFieldOrder: _order, ...rest } = cloneValue(packageValue);
-  return {
-    ...rest,
-    schemaVersion: "1.0",
-    editableFields,
-  };
+  return projectOwnedRendererPackage(cloneValue(packageValue));
 }
 
 function defaultObjectUrls(): TemplateSessionObjectUrlAdapterV2 {
@@ -357,6 +339,11 @@ export function createTemplateSessionV2(
   let publicationLeaseBase = 0;
   let minimumPublicationGeneration = 0;
   let runtimeLoadState: "active" | "loading" | "failed" = "active";
+  let materializationSource: {
+    base: TemplatePackageV2;
+    assets: TemplatePackageV2["assets"];
+    input: TemplatePackageV2;
+  } | undefined;
   let snapshot = emptySnapshot();
   let disposed = false;
   const saveQueue = createSerializedSaveQueue();
@@ -486,6 +473,10 @@ export function createTemplateSessionV2(
       materializationRevision: materialization.materializationRevision,
     };
   };
+  const currentFieldEvidence = () => fieldsWithCurrentEvidence(
+    snapshot.fields, fieldRenderValidation, snapshot.materialization?.pendingRenderValidation ?? [],
+    "Current renderer evidence has not been published.", false,
+  );
   const fieldStates = (
     packageValue: TemplatePackageV2,
     content: TemplateFieldContentStateV1,
@@ -497,11 +488,13 @@ export function createTemplateSessionV2(
       issues.push(issue);
       issuesByField.set(issue.fieldId, issues);
     }
+    const definitions = new Map(packageValue.editableFields.map(field => [field.id, field]));
+    const pendingFields = new Set(materialization.pendingRenderValidation.map(item => item.fieldId));
     return getOrderedHostEditableFieldsV2(packageValue).map(({ index, field }) => {
-      const definition = packageValue.editableFields.find((candidate) => candidate.id === field.id)!;
+      const definition = definitions.get(field.id)!;
       const resolved = resolveTemplateFieldContentV2(definition, content);
       const issues = issuesByField.get(field.id) ?? [];
-      const pending = materialization.pendingRenderValidation.find((item) => item.fieldId === field.id);
+      const pending = pendingFields.has(field.id);
       const renderValidation = fieldRenderValidation.get(field.id) ?? (pending
         ? { state: "pending", contentRevision: content.revision, reason: "Current renderer evidence has not been published." }
         : { state: "not-required" });
@@ -522,24 +515,33 @@ export function createTemplateSessionV2(
     });
   };
   // The base and published replacement assets are immutable session-owned data.
-  // A merged shell belongs to one operation; it is never retained as a cache.
+  // Content-only edits use the same definition until either authority changes.
   const materializationInput = (
     basePackage: TemplatePackageV2,
     sessionAssets: TemplatePackageV2["assets"],
-  ): TemplatePackageV2 => Object.keys(sessionAssets).length === 0
-    ? basePackage
-    : deepFreeze({ ...basePackage, assets: { ...basePackage.assets, ...sessionAssets } });
+  ): TemplatePackageV2 => {
+    if (materializationSource?.base === basePackage && materializationSource.assets === sessionAssets) {
+      return materializationSource.input;
+    }
+    const input = Object.keys(sessionAssets).length === 0 ? basePackage
+      : deepFreeze({ ...basePackage, assets: { ...basePackage.assets, ...sessionAssets } });
+    materializationSource = { base: basePackage, assets: sessionAssets, input };
+    return input;
+  };
   const materialize = (
     basePackage: TemplatePackageV2,
     content: TemplateFieldContentStateV1,
     sessionAssets: TemplatePackageV2["assets"],
     input = { ...basePackage, assets: { ...basePackage.assets, ...sessionAssets } },
   ) => {
+    if (materializationSource?.base !== basePackage || materializationSource.assets !== sessionAssets) {
+      materializationSource = undefined;
+    }
     const result = materializeTemplateFieldContentV2(input, content);
     let rendererPackage: TemplatePackageV1 | null = null;
     let resolvedTree: ResolvedRenderTreeV1 | null = null;
     if (result.workingPackage) {
-      rendererPackage = projectTemplatePackageV2ToRendererV1(result.workingPackage);
+      rendererPackage = projectOwnedRendererPackage(result.workingPackage);
       resolvedTree = createResolvedRenderTree(rendererPackage);
     }
     const nextReadiness = readiness(content, result);
@@ -632,6 +634,7 @@ export function createTemplateSessionV2(
       ...state,
       id: state.descriptor.id,
       type: state.descriptor.type,
+      ...(state.descriptor.description !== undefined ? { description: state.descriptor.description } : {}),
       ...(state.descriptor.controlRole !== undefined ? { controlRole: state.descriptor.controlRole } : {}),
       configuration: state.descriptor.configuration,
       reset: () => dispatch({ kind: "reset", fieldId: state.descriptor.id }, expectedControllerGeneration),
@@ -871,8 +874,11 @@ export function createTemplateSessionV2(
           throw new Error("Configuration must reference unique existing IDs with unchanged types.");
         }
         seen.add(field.id);
-        const { label, controlRole, configuration } = field;
-        basePackage.editableFields[index] = { ...basePackage.editableFields[index], label, controlRole, configuration: cloneValue(configuration) } as EditableFieldDefinitionV2;
+        const { label, description, controlRole, configuration } = field;
+        const definition = { ...basePackage.editableFields[index], label, controlRole, configuration: cloneValue(configuration) } as EditableFieldDefinitionV2;
+        if (description === undefined) delete definition.description;
+        else definition.description = description;
+        basePackage.editableFields[index] = definition;
       }
       if (update.editableFieldOrder) basePackage.editableFieldOrder = [...update.editableFieldOrder];
       const validation = validateTemplatePackageV2(basePackage);
@@ -1012,10 +1018,11 @@ export function createTemplateSessionV2(
         evidence.publicationGeneration !== currentPublicationGeneration
       ) return false;
       const previousValidation = fieldRenderValidation.get(field.id);
-      fieldRenderValidation.set(field.id, evaluateFieldRenderEvidence(field, evidence));
-      if (JSON.stringify(previousValidation) === JSON.stringify(fieldRenderValidation.get(field.id))) return true;
+      const validation = evaluateFieldRenderEvidence(field, evidence);
+      if (JSON.stringify(previousValidation) === JSON.stringify(validation)) return true;
+      fieldRenderValidation.set(field.id, validation);
       publish({
-        fields: fieldStates(snapshot.basePackage!, snapshot.contentState, materialization!),
+        fields: currentFieldEvidence(),
         readiness: readiness(snapshot.contentState, materialization!),
       });
       return true;
@@ -1051,7 +1058,7 @@ export function createTemplateSessionV2(
       currentFontRevision = evidence.fontRevision;
       currentPublicationGeneration = evidence.publicationGeneration;
       publish({
-        fields: fieldStates(snapshot.basePackage!, snapshot.contentState!, snapshot.materialization!),
+        fields: currentFieldEvidence(),
         readiness: readiness(snapshot.contentState!, snapshot.materialization!),
       });
       return true;
@@ -1066,7 +1073,7 @@ export function createTemplateSessionV2(
       currentPublicationGeneration = null;
       if (snapshot.basePackage && snapshot.contentState && snapshot.materialization) {
         publish({
-          fields: fieldStates(snapshot.basePackage, snapshot.contentState, snapshot.materialization),
+          fields: currentFieldEvidence(),
           readiness: readiness(snapshot.contentState, snapshot.materialization),
         });
       }
@@ -1076,6 +1083,7 @@ export function createTemplateSessionV2(
       assertActive();
       recordGeneration += 1;
       reservedSaveId = undefined;
+      materializationSource = undefined;
       revokeSources();
       revokeOwned();
       invalidateRuntime(null);
@@ -1102,6 +1110,7 @@ export function createTemplateSessionV2(
     dispose() {
       if (disposed) return;
       disposed = true;
+      materializationSource = undefined;
       controllerGeneration += 1;
       revokeSources();
       revokeOwned();

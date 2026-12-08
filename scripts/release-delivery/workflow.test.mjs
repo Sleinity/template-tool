@@ -19,3 +19,14 @@ test('portable CI excludes private-input hosts and certification rehearses them 
   assert(preflight.includes('simulate-publication.mjs "$SDK_CERTIFIED_ARCHIVES"'));
   assert(!/pnpm release(?:\s|$)|npm publish|changeset publish|gh release (?:create|upload)/.test(preflight));
 });
+
+test('SDK 2.1.0 publishes frozen bytes and promotes only after checks', () => {
+  const edits = [
+    source.replace('publish-frozen.mjs publish', 'skipped.mjs publish'),
+    source.replace("if: env.SDK_VERSION != '2.1.0'\n        run: pnpm release", 'run: pnpm release'),
+    source.replace('publish-frozen.mjs compare', 'skipped.mjs compare'),
+    source.replace('publish-frozen.mjs promote', 'skipped.mjs promote'),
+    source.replace("if: github.event_name == 'push' && env.SDK_VERSION == '2.1.0'", "if: env.SDK_VERSION == '2.1.0'"),
+  ];
+  for (const changed of edits) assert.throws(() => assertDeliveryWorkflow(changed));
+});

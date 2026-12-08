@@ -1,3 +1,6 @@
+import { getFigmaProducerPolicy } from "../figmaProducerPolicy";
+import { validateRcProducerCapture } from "./rcProducerContract";
+import { geometrySourceDiagnostics } from "./figmaGeometryNormalization";
 import type { TemplatePackageBundleDiagnostic } from "./types";
 
 type JsonRecord = Record<string, unknown>;
@@ -50,7 +53,8 @@ export function validateTemplatePackageBundleSource(
     };
   }
 
-  const diagnostics: TemplatePackageBundleDiagnostic[] = [];
+  const diagnostics: TemplatePackageBundleDiagnostic[] = getFigmaProducerPolicy(value.source)?.requiresCaptureEnvelopes ? validateRcProducerCapture(value) : [];
+  if (diagnostics.length === 0) diagnostics.push(...geometrySourceDiagnostics(value));
   if (!isRecord(value.nodes)) {
     diagnostics.push(
       diagnostic(

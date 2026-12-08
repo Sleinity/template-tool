@@ -1,5 +1,9 @@
 # Scene-Graph Compatibility and Migration Map
 
+## E5b bounded source migration
+
+Exact RC.2 source normalization may promote axis-aligned local geometry for an entire eligible package; unsupported transforms/context keep legacy geometry package-wide. The scene graph records source, legacy and current-canonical candidates without becoming a settled graph or runtime reprojection engine. Canonical edits, including cleared limits, remain authoritative. Existing owners and routing consume canonical geometry. See [ADR 0100](decisions/0100-rc2-axis-aligned-geometry-and-png-viewport.md). No background correction, new owner, public schema, snapshot or tolerance change. Fresh RC.2 source qualification is pending.
+
 ## Milestone 7 mask slice
 
 Exporter-declared mask classification/scope and exact opaque rectangular ALPHA lowering are the first migrated mask slice. The package declaration and canonical projection own semantics; the resolved projection owns capability/revision/clip evidence; one renderer branch owns the exact clip. General mask chains, partial alpha, luminance, vectors, nesting, unsupported transforms/paints, and offscreen compositing remain compatibility or preserved-only. The observational `MaskGraphV1` is not promoted wholesale, and ADR 0012 remains Proposed.

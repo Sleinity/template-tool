@@ -1,4 +1,5 @@
 import { toPng } from "html-to-image";
+import { pngCaptureGeometry } from "../export/pngGeometry";
 import {
   createResolvedRenderTree,
   type FontReadinessReport,
@@ -179,6 +180,7 @@ function createRasterReadinessRevision(
   return stableCaptureHash({
     packageId: packageValue.packageId,
     canvas: packageValue.canvas,
+    ...(pngCaptureGeometry(packageValue).fractionalViewport ? { pngGeometry: pngCaptureGeometry(packageValue) } : {}),
     settlementRevision: renderer?.dataset.packageSettlementRevision ?? null,
     settlementId: renderer?.dataset.packageSettlementId ?? null,
     settlementGeneration: renderer?.dataset.packageSettlementGeneration ?? null,
@@ -211,6 +213,18 @@ export function createTemplatePackageCaptureOptions(
       transformOrigin: "top left",
     },
   } as const;
+}
+
+// Keep the supported canvas-only options helper's declaration and legacy output intact.
+function createSourceCaptureOptions(packageValue: TemplatePackageV1, fontEmbedCSS?: string): ReturnType<typeof createTemplatePackageCaptureOptions> {
+  const options = createTemplatePackageCaptureOptions(packageValue, fontEmbedCSS), geometry = pngCaptureGeometry(packageValue);
+  if (!geometry.fractionalViewport) return options;
+  // html-to-image applies manual style after width/height: outer SVG/raster is integer,
+  // cloned content stays logical, so drawImage maps the viewport to pixels at 1:1.
+  return { ...options, width: geometry.pixelWidth, height: geometry.pixelHeight,
+    canvasWidth: geometry.pixelWidth, canvasHeight: geometry.pixelHeight,
+    style: { ...options.style, width: `${geometry.logicalWidth}px`, height: `${geometry.logicalHeight}px` },
+  } as ReturnType<typeof createTemplatePackageCaptureOptions>;
 }
 
 export async function waitForCurrentRuntimeSettlement(node: HTMLElement): Promise<void> {
@@ -254,7 +268,7 @@ export async function captureTemplatePackagePreview(
   const mediaReadiness = await waitForCurrentMediaReadiness(node);
   const mediaReadinessMs = performance.now() - mediaReadinessStarted;
   const fontEmbedCSS = await createTemplatePackageFontEmbedCss(packageValue, fontRegistry);
-  const captureOptions = createTemplatePackageCaptureOptions(packageValue, fontEmbedCSS);
+  const captureOptions = createSourceCaptureOptions(packageValue, fontEmbedCSS);
   const revision = createRasterReadinessRevision(node, packageValue, mediaReadiness);
   const requiresRasterWarmup = mediaReadiness.some(
     (entry) => entry.source && entry.renderMode !== "figma-image-transform",

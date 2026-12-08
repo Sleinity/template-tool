@@ -1,4 +1,5 @@
-import { acceptStudioTextInput, normalizeStudioFamilyTextLimits, normalizeStudioTextField, studioCharacterWarningAt, studioTextCounter } from "./studioTextLimits";
+import { acceptStudioTextInput, createStudioCharacterCounter, normalizeStudioFamilyTextLimits, normalizeStudioTextField, studioCharacterWarningAt, studioTextCounter } from "./studioTextLimits";
+import { countTemplateFieldGraphemesV1 } from "@sleinity/template-core";
 import type { TemplateFieldFamilyV2 } from "@sleinity/template-core/family";
 
 function assert(condition: unknown, message: string): asserts condition { if (!condition) throw new Error(message); }
@@ -38,3 +39,17 @@ const clearedOverride = normalizeStudioFamilyTextLimits({ ...family, variants: [
 assert((clearedOverride.variants[0]?.fieldOverrides?.["text:title"]?.configuration as Record<string, unknown>).warningAtCharacters === null, "Clearing a variant maximum also clears its warning override.");
 
 assert(acceptStudioTextInput("existing overflow", "existing overflow", 3).accepted, "An unchanged over-limit value is not silently truncated or rejected as a new edit.");
+
+const measured: string[] = [];
+const count = createStudioCharacterCounter(value => {
+  measured.push(value);
+  return countTemplateFieldGraphemesV1(value);
+});
+const pasted = "é👩🏽‍💻🇳🇱\r\nA";
+assert(acceptStudioTextInput("unmeasured previous", pasted, 6, count).accepted, "An in-limit paste is accepted.");
+assert(studioTextCounter(pasted, 6, count).count === 5 && measured.length === 1, "Validation and the counter share the exact new grapheme count.");
+const shortened = acceptStudioTextInput(pasted, "é👩🏽‍💻🇳🇱\r\n", 3, count);
+assert(shortened.accepted && shortened.count === 4, "An existing overflow can be repaired incrementally.");
+assert(studioTextCounter(shortened.value, 3, count).count === 4 && measured.join("|") === [pasted, shortened.value].join("|"), "Overflow correction retains both counts without resegmenting.");
+const enlarged = acceptStudioTextInput(shortened.value, pasted, 3, count);
+assert(!enlarged.accepted && enlarged.count === 4 && enlarged.value === shortened.value, "New overflow retains the previous value and count.");

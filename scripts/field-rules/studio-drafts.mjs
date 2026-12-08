@@ -50,7 +50,7 @@ const all = () => page.evaluate(async () => {
  return [...templates,...recoveries.filter(Boolean)];
 });
 const back = async () => { await page.getByRole('button', { name: /Back to (templates|Library)/, exact: true }).click(); await page.getByRole('heading', { name: 'Library', exact: true }).waitFor(); };
-const templateCard = (name) => page.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) }).filter({ has: page.getByRole('button', { name: 'Create output', exact: true }) });
+const templateCard = (name) => page.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) }).filter({ has: page.getByRole('button', { name: /^(Create output|Continue draft|Open template)(?: · |$)/ }) });
 const templateAction = async (card, action) => {
   await card.getByRole('button', { name: /Actions for/ }).click();
   await page.getByRole('menuitem', { name: action, exact: true }).click();
@@ -68,35 +68,47 @@ const screenshotPair = async (name) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 };
 try {
-  await page.goto(url);
+  // Cold Vite module loading is outside the editing latency workload.
+  await page.goto(url, { timeout: 150000 });
   const template = await page.evaluate(async pkg => {
     const {studioRecords:r}=await import('/src/workspace/studioRecords.ts');
     const session=r.openSession({id:'seed',name:'Recovery fields'}); session.load(pkg);
     const record=await r.saveTemplate(session,{name:'Recovery fields'}); session.dispose(); return record;
   }, packageValue);
   await page.reload();
-  await templateCard('Recovery fields').getByRole('button',{name:'Create output',exact:true}).click();
+  await templateCard('Recovery fields').getByRole('button',{name: /^Create output(?: · |$)/}).click();
   await page.getByLabel('Headline',{exact:true}).fill('Initial recovery'); await back();
   const recoveryRecord=(await all()).find(record=>record.studio?.role==='draft');
-  await templateCard('Recovery fields').getByRole('button',{name:'Create output',exact:true}).click();
-  await page.getByRole('button',{name:'Continue draft',exact:true}).click();
+  await templateCard('Recovery fields').getByRole('button',{name: /^Continue draft · /}).click();
   const typingPerformance = [];
   for (const cadenceMs of [100, 200, 300]) {
     const input = page.getByLabel('Headline', { exact: true });
     await input.fill('Baseline'); await page.waitForTimeout(1100);
     const before = (await all()).find((record) => record.id === recoveryRecord.id);
-    await page.evaluate(() => {
-      if (window.__draftTypingInput && window.__draftTypingListener) window.__draftTypingInput.removeEventListener('input', window.__draftTypingListener);
-      window.__draftTypingObserver?.disconnect();
-      window.__draftTypingEvidence = { handlers: [], inputTimes: [], rendererPublications: 0, stoppedAt: 0, previewAt: 0 };
-      const input = document.querySelector('input[aria-label="Headline"], input[id^="field-content-"]');
-      const listener = () => { const started = performance.now(); window.__draftTypingEvidence.inputTimes.push(started); queueMicrotask(() => window.__draftTypingEvidence.handlers.push(performance.now() - started)); };
-      input?.addEventListener('input', listener); window.__draftTypingInput = input; window.__draftTypingListener = listener;
-      const canvas = document.querySelector('[data-testid="studio-draft-editor"] [data-template-package-canvas]');
-      if (canvas) { window.__draftTypingObserver = new MutationObserver(() => { window.__draftTypingEvidence.rendererPublications += 1; }); window.__draftTypingObserver.observe(canvas, { attributes: true, subtree: true, childList: true, characterData: true }); }
-    });
     await input.fill(''); await page.waitForTimeout(25);
     const value = 'responsive-input-1234';
+    await input.evaluate((field, expected) => {
+      if (window.__draftTypingInput && window.__draftTypingListener) window.__draftTypingInput.removeEventListener('input', window.__draftTypingListener);
+      window.__draftTypingObserver?.disconnect();
+      const evidence = { handlers: [], inputTimes: [], observedCanvasChanges: 0, previewAt: 0 };
+      window.__draftTypingEvidence = evidence;
+      const listener = () => {
+        const started = performance.now();
+        evidence.inputTimes.push(started);
+        queueMicrotask(() => evidence.handlers.push(performance.now() - started));
+      };
+      field.addEventListener('input', listener);
+      window.__draftTypingInput = field;
+      window.__draftTypingListener = listener;
+      const canvas = document.querySelector('[data-testid="studio-draft-editor"] [data-template-package-canvas]');
+      window.__draftTypingObserver = new MutationObserver(() => {
+        evidence.observedCanvasChanges++;
+        if (!evidence.previewAt && canvas.querySelector('[data-package-node-id="58:57"]')?.textContent === expected) {
+          requestAnimationFrame(() => { evidence.previewAt ||= performance.now(); });
+        }
+      });
+      window.__draftTypingObserver.observe(canvas, { attributes: true, subtree: true, childList: true, characterData: true });
+    }, value);
     await input.focus();
     // A per-key driver delay adds its roundtrip/keyup cost to every interval.
     // Use absolute deadlines and native trusted text input, then report the
@@ -107,9 +119,7 @@ try {
       if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
       await page.keyboard.insertText(character);
     }
-    await page.evaluate(() => { window.__draftTypingEvidence.stoppedAt = window.__draftTypingEvidence.inputTimes.at(-1); });
-    await page.waitForFunction((expected) => document.querySelector('[data-package-node-id="58:57"]')?.textContent?.includes(expected), value);
-    await page.evaluate(() => { window.__draftTypingEvidence.previewAt = performance.now(); });
+    await page.waitForFunction(() => window.__draftTypingEvidence.previewAt > 0);
     await page.waitForTimeout(750);
     const after = (await all()).find((record) => record.id === recoveryRecord.id);
     const measured = await page.evaluate(() => window.__draftTypingEvidence);
@@ -125,21 +135,22 @@ try {
       inputHandlerP50Ms: sorted[Math.floor(sorted.length * 0.5)] ?? 0,
       inputHandlerP95Ms: sorted[Math.floor(sorted.length * 0.95)] ?? 0,
       sessionMutations: after.contentState.revision - before.contentState.revision,
-      materializations: after.contentState.revision - before.contentState.revision,
-      persistenceCaptures: after.contentState.revision - before.contentState.revision,
-      rendererPublications: measured.rendererPublications,
-      previewCatchUpMs: measured.previewAt - measured.stoppedAt,
+      observedCanvasChanges: measured.observedCanvasChanges,
+      previewCatchUpMs: measured.previewAt - measured.inputTimes.at(-1),
     };
     typingPerformance.push(row);
     // Retain the actual failed measurement too; an old passing report is not evidence.
-    await writeFile(resolve(output, 'typing-performance.json'), JSON.stringify({ delayMs: 100, maxWaitMs: 325, typingPerformance }, null, 2));
+    await writeFile(resolve(output, 'typing-performance.json'), JSON.stringify({ typingPerformance }, null, 2));
     assert(row.inputHandlerP95Ms < 8, `Typing at ${cadenceMs} ms/key must keep p95 input handling below 8 ms.`);
     assert(row.sessionMutations <= row.inputEvents, `Typing at ${cadenceMs} ms/key must never commit more times than accepted input events.`);
     assert(row.previewCatchUpMs < 500, `Typing at ${cadenceMs} ms/key must catch preview up within 500 ms.`);
   }
-  await writeFile(resolve(output, 'typing-performance.json'), JSON.stringify({ delayMs: 100, maxWaitMs: 325, typingPerformance }, null, 2));
+  await writeFile(resolve(output, 'typing-performance.json'), JSON.stringify({ typingPerformance }, null, 2));
   checks.push('Measured 20-character typing at 100/200/300 ms per key with bounded canonical commits and sub-500 ms preview catch-up');
-  await page.getByLabel('Headline', { exact: true }).fill('12345678901234567890123456789012');
+  await Promise.all([
+    page.getByRole('status').filter({ hasText: /^Unsaved changes$/ }).waitFor(),
+    page.getByLabel('Headline', { exact: true }).fill('12345678901234567890123456789012'),
+  ]);
   const headlineCounter = page.getByRole('status', { name: /32 of 40 characters, approaching maximum/ });
   await headlineCounter.waitFor();
   assert(await headlineCounter.evaluate((node) => node.classList.contains('field-editor-input__counter--warning')), 'Text counter enters the yellow warning state at 80 percent.');
@@ -147,7 +158,6 @@ try {
   const maximumCounter = page.getByRole('status', { name: /40 of 40 characters, maximum reached/ });
   await maximumCounter.waitFor();
   assert(await maximumCounter.evaluate((node) => node.classList.contains('field-editor-input__counter--maximum')), 'Text counter enters the red maximum state at the exact limit.');
-  await page.getByRole('status').filter({ hasText: /^Unsaved changes$/ }).waitFor();
   await page.getByRole('status').filter({ hasText: /^Saved$/ }).waitFor();
   const beforeOverflow = (await all()).find((record) => record.id === recoveryRecord.id);
   await page.getByLabel('Headline', { exact: true }).fill('12345678901234567890123456789012345678901');
@@ -177,6 +187,7 @@ try {
   assert(await page.locator('[data-package-node-id="58:60"]').innerText() === bodyPreviewBeforeOverflow, 'Rejected line overflow preserves the preview.');
   assert(exportReadyBeforeLineOverflow && await page.getByRole('button', { name: 'Export PNG', exact: true }).isEnabled(), 'Rejected line overflow leaves the accepted output exportable.');
   await page.getByLabel('Body', { exact: true }).fill('One\nTwo'); await page.waitForTimeout(450);
+  await page.locator('fieldset[data-output-field="textarea:body"] summary').filter({ hasText: /^Presets$/ }).click();
   await page.getByLabel('Body choices', { exact: true }).selectOption('overflow');
   await waitInput(page.getByLabel('Body', { exact: true }), 'One\nTwo');
   assert(await page.getByLabel('Body', { exact: true }).inputValue() === 'One\nTwo', 'Suggested choices cannot bypass the visual-line guard.');
@@ -184,11 +195,20 @@ try {
   await waitInput(page.getByLabel('Body', { exact: true }), 'One\nTwo');
   assert(await page.getByLabel('Body', { exact: true }).inputValue() === 'One\nTwo', 'Automatic wrapping cannot bypass the visual-line maximum.');
   await page.getByLabel('Body', { exact: true }).fill('One\nTwo');
-  await page.getByLabel('Amount', { exact: true }).fill('');
-  await page.getByRole('button', { name: /Back to (templates|Library)/, exact: true }).click();
-  await page.getByTestId('studio-draft-editor').waitFor(); assert(await page.getByLabel('Amount', { exact: true }).inputValue() === '', 'Invalid input stays visible during attempted navigation');
+  async function checkBlockedNavigation(field, incomplete) {
+    await field.fill(incomplete);
+    await page.getByRole('button', { name: 'Back to Library', exact: true }).click();
+    // The async lease check completes before the guard returns focus to the field.
+    await page.waitForFunction(element => document.activeElement === element, await field.elementHandle());
+    assert(await field.inputValue() === incomplete, 'Navigation preserves incomplete input for correction.');
+  }
+  const amount = page.getByLabel('Amount', { exact: true });
+  const date = page.getByLabel('Date', { exact: true });
+  await checkBlockedNavigation(amount, '');
   await page.getByLabel('Body', { exact: true }).fill('Two lines\nTyped content');
-  await page.getByLabel('Amount', { exact: true }).fill('25'); await page.getByLabel('Date', { exact: true }).fill('2026-12-20');
+  await amount.fill('25');
+  await checkBlockedNavigation(date, '2026-12-');
+  await date.fill('2026-12-20');
   await page.getByLabel('Brand', { exact: true }).fill('#112233');
   // Canonical controls queue behind pending painted text validation. A trusted
   // click may be accepted before React can reflect its final checked state.
@@ -208,8 +228,7 @@ try {
   assert(await page.getByRole('button', { name: /Open (diagnostics|issues)/, exact: true }).count() === 0, 'Output omits Issues; correction stays inline.');
   await back();
   await context.setOffline(true);
-  await templateCard('Recovery fields').getByRole('button',{name:'Create output',exact:true}).click();
-  await page.getByRole('button',{name:'Continue draft',exact:true}).click();
+  await templateCard('Recovery fields').getByRole('button',{name: /^Continue draft · /}).click();
   assert(await page.getByLabel('Amount',{exact:true}).inputValue()==='25','Offline recovery retains canonical content');
   await context.setOffline(false);
   const download=page.waitForEvent('download'); await page.getByRole('button',{name:'Export PNG',exact:true}).click(); await (await download).saveAs(resolve(output,'draft.png'));
@@ -219,7 +238,16 @@ try {
   assert(errors.length===0,`Browser errors: ${errors.join('; ')}`);
   await writeFile(resolve(output,'report.json'),JSON.stringify({passed:true,checks,errors},null,2));
   console.log(JSON.stringify({passed:true,checks,output}));
-} catch(cause) { await page.screenshot({path:resolve(output,'failure.png'),fullPage:true}); await writeFile(resolve(output,'failure.txt'),`${cause.stack}\n${await page.locator('body').innerText()}`); throw cause; }
+} catch (cause) {
+  const body = await page.locator('body').innerText({ timeout: 1000 }).catch(() => '');
+  await writeFile(resolve(output, 'failure.txt'), [cause.stack ?? cause, body].join('\n'));
+  try {
+    await page.screenshot({ path: resolve(output, 'failure.png'), fullPage: true });
+  } catch (captureFailure) {
+    console.error('Could not capture the failed page:', captureFailure.message);
+  }
+  throw cause;
+}
 finally { await browser.close(); await server.close(); }
 // Keep Family recovery parity in the same required entry point.
 await import('./studio-recovery.mjs');

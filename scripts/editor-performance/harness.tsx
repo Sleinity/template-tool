@@ -10,6 +10,8 @@ import { normalizeStudioTextField, normalizeStudioFamilyTextLimits } from "../..
 import type { ReactTemplateFieldSessionV2 } from "@sleinity/template-react";
 import "../../apps/studio/src/styles.css";
 import "../../apps/studio/src/fonts.css";
+import "../../apps/studio/src/workspace/templ8.css";
+import { Wordmark, type EditorMode } from "../../apps/studio/src/workspace/Templ8Workspace";
 
 declare global { interface Window { editorProbe: any; __editorWork: Record<string, number>; } }
 window.__editorWork = {};
@@ -20,7 +22,12 @@ function Shell({ initial, record, lease }: any) {
   const [current, setCurrent] = useState(initial); replace = setCurrent;
   const guard = useRef<(() => Promise<boolean>) | null>(null);
   useLayoutEffect(() => { window.editorProbe.guard = () => guard.current?.(); });
-  return <DraftEditor session={current} record={record} lease={lease} guard={guard} onBack={() => { window.editorProbe.left = true; }} onExported={() => { window.editorProbe.exported = true; }} />;
+  const [mode, chooseMode] = useState<EditorMode>("compact");
+  const workspace = new URLSearchParams(location.search).has("workspace")
+    ? { libraryOpen: false, toggleLibrary() {}, closeLibrary() {}, settings() {}, mode, chooseMode, editorRequest: 0 }
+    : undefined;
+  const editor = <DraftEditor workspace={workspace} session={current} record={record} lease={lease} guard={guard} onBack={() => { window.editorProbe.left = true; }} onExported={() => { window.editorProbe.exported = true; }} />;
+  return workspace ? <div className="mt-shell"><Wordmark/><main className="mt-workspace">{editor}</main></div> : editor;
 }
 window.editorProbe = {
   async start(ids: string[], family = false) {

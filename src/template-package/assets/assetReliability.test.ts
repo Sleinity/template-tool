@@ -123,9 +123,20 @@ assetIds.forEach((assetId) => {
   largeDuplicatePackage.assets[assetId].sizeBytes = 3 * 1024 * 1024;
   largeDuplicatePackage.assets[assetId].hash = "same-large-hash";
 });
-const largeDuplicateReport = analyzeAssetReliability(
-  largeDuplicatePackage,
-);
+const originalAtob = globalThis.atob;
+let embeddedDecodes = 0;
+const largeDuplicateReport = (() => {
+  globalThis.atob = (encoded) => {
+    embeddedDecodes += 1;
+    return originalAtob(encoded);
+  };
+  try {
+    return analyzeAssetReliability(largeDuplicatePackage);
+  } finally {
+    globalThis.atob = originalAtob;
+  }
+})();
+assert(embeddedDecodes === 0, "Known byte sizes should avoid decoding embedded assets.");
 assert(
   largeDuplicateReport.diagnostics.filter(
     (item) => item.code === "asset-large-embedded-summary",

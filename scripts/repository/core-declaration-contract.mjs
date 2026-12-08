@@ -2,6 +2,8 @@
 import { createHash } from "node:crypto";
 
 export const workspaceCoreDeclarationContracts = Object.freeze({
+  // Removing the two additive field description declarations recovers the published 2.0.1 hash.
+  "2.1.0": Object.freeze({ bytes: 105208, sha256: "114fb1f60f581d5f7ec3cfdf0b77b632ccf53aaa8a1be22ebfcf8aec06955928" }),
   // Patch retains the exact published 2.0.0 public declaration.
   "2.0.1": Object.freeze({ bytes: 105096, sha256: "dd5c66826747210ec52e39d662b0487f61e1926be05dc8602d812fac9ded6263" }),
   "2.0.0": Object.freeze({ bytes: 105096, sha256: "dd5c66826747210ec52e39d662b0487f61e1926be05dc8602d812fac9ded6263" }),

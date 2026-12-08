@@ -11,6 +11,7 @@ function sharedFields(sources: readonly TemplatePackageV2[]): TemplateFieldConfi
     if (previous && previous.type !== field.type) throw new Error(`Field ${id} has different types across variants.`);
     if (!previous) fields.set(id, {
       id, type: field.type, label: field.label, controlRole: field.controlRole, configuration: field.configuration,
+      ...(field.description === undefined ? {} : { description: field.description }),
     } as TemplateFieldConfigurationV2);
   }
   return [...fields.values()];
@@ -29,7 +30,13 @@ function configurationOverrides(
     const configuration = Object.fromEntries([...keys].filter(key =>
       JSON.stringify((common.configuration as Record<string, unknown>)[key]) !== JSON.stringify((field.configuration as Record<string, unknown>)[key]),
     ).map(key => [key, (field.configuration as Record<string, unknown>)[key] ?? null]));
-    return Object.keys(configuration).length ? [[field.id, { type: field.type, configuration }]] : [];
+    const description = field.description !== common.description ? field.description : undefined;
+    if (description === undefined && !Object.keys(configuration).length) return [];
+    return [[field.id, {
+      type: field.type,
+      configuration,
+      ...(description !== undefined ? { description } : {}),
+    }]];
   })) as Record<string, TemplateFieldFamilyVariantFieldOverrideV2>;
 }
 

@@ -1,5 +1,16 @@
 # @sleinity/template-family-integration
 
+## 0.8.3
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @sleinity/template-core@2.1.0
+  - @sleinity/template-browser@2.1.0
+  - @sleinity/template-react@2.1.0
+
 ## 0.8.2
 
 ### Patch Changes

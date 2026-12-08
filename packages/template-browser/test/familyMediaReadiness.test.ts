@@ -57,7 +57,7 @@ async function finish(label: string, session: ReturnType<typeof createTemplateFi
   const stop = before.status !== 'disposed' ? session.subscribe(() => notifications++) : () => {};
   g.__f7NativeCounts = {};
   image.finish(mode); await flush(); const after = session.getSnapshot(); stop();
-  assert.equal(after.revision, before.revision + Number(accepted)); assert.equal(notifications, Number(accepted));
+  assert.equal(after.revision, before.revision + Number(accepted), label + ": decode publication"); assert.equal(notifications, Number(accepted));
   assert.equal(after.operationRevision, before.operationRevision); assert.equal(after.contentState, before.contentState);
   if (!baseline && accepted) { for (const key of retained) assert.equal(after[key], before[key], `${label}: ${key} identity`); assert.deepEqual(g.__f7NativeCounts, {}, `${label}: completion did semantic work`); }
   record(label, session);
@@ -101,7 +101,7 @@ try {
     if (action === 'reset-reload') { s.reset(); s.load(f); }
     if (action === 'dispose') s.dispose();
     if (action === 'reimport') { const plan = s.planVariantReimport(family(true).variants[1].packageValue); assert(plan.canApply); s.applyVariantReimport(plan); }
-    await finish(action, s, first, 'success', !['reset', 'reset-reload', 'dispose'].includes(action));
+    await finish(action, s, first, 'success', !['reset', 'reset-reload', 'dispose'].includes(action) && (action !== 'reimport' || baseline));
     await drain(action + '-rest', s, start, !['reset', 'dispose'].includes(action));
     s.dispose();
   }
@@ -145,7 +145,11 @@ try {
     }
     const image = s.getFieldControllers().find(f => f.type === 'image') as any;
     assert(image.setPlacement({ mode: 'crop', crop: { schemaVersion: 'normalized-image-crop-v1', coordinateSpace: 'normalized-slot-to-normalized-source', transform: [[0.7, 0, 0.15], [0, 0.7, 0.15]] } }).accepted);
-    assert(image.reset().accepted); await drain('replacement-crop-reset', s, start); assert.deepEqual(s.getSnapshot().sessionAssets, {}); s.dispose();
+    assert(image.reset().accepted);
+    for (const pending of currentImages(start)) {
+      const obsolete = pending.source === pngB;
+      await finish(obsolete ? 'obsolete-replacement-after-reset' : 'reachable-source-after-reset', s, pending, 'success', !obsolete || baseline);
+    } assert.deepEqual(s.getSnapshot().sessionAssets, {}); s.dispose();
   }
   g.__f7NativeTranscript = transcript;
   console.log(`Family media readiness ${baseline ? 'baseline' : 'candidate'}: ${transcript.length} controlled outcomes pass.`);

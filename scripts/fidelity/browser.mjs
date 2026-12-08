@@ -661,7 +661,7 @@ export async function runBrowserFixtures({ baseUrl, fixtures, models, selectedSu
         fixtureResult.phase = "restore-draft";
         const restoreStarted = performance.now();
         const card = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
-        await card.getByRole("button", { name: "Create output", exact: true }).click();
+        await card.getByRole("button", { name: /^Create output(?: · |$)/ }).click();
         await page.getByTestId("studio-draft-editor").waitFor();
         await page.getByText("Saved", { exact: true }).first().waitFor();
         await page.reload();
@@ -718,7 +718,7 @@ export async function runBrowserFixtures({ baseUrl, fixtures, models, selectedSu
             captures.push({ pngPath: exported.path, structurePath, structure, fontReadiness: readiness.fontReadiness, timings: structure.timings, pixelRepeat });
             previousPng = current;
             if (index < repeat) {
-              await card.getByRole("button", { name: "Create output", exact: true }).click();
+              await card.getByRole("button", { name: /^Create output(?: · |$)/ }).click();
               await page.getByTestId("studio-draft-editor").waitFor();
               // Match the first capture's restored-document lifecycle, including
               // its FontFaceSet; reopening alone retains earlier document faces.

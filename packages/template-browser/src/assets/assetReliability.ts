@@ -201,8 +201,7 @@ export function analyzeAssetReliability(
   const firstByHash = new Map<string, string>();
   const entries = Object.values(packageValue.assets).map(
     (asset): AssetReliabilityEntry => {
-      const payload = embeddedPayload(asset);
-      const sizeBytes = asset.sizeBytes ?? payload?.bytes.byteLength ?? 0;
+      const sizeBytes = asset.sizeBytes ?? embeddedPayload(asset)?.bytes.byteLength ?? 0;
       const duplicateOf =
         asset.hash && firstByHash.has(asset.hash)
           ? firstByHash.get(asset.hash)
